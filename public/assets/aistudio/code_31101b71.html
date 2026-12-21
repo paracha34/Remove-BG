@@ -1,0 +1,185 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Image selected — Background Remover</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#5B3DF5',
+        'on-primary': '#FFFFFF',
+        'primary-hover': '#4A2FD6',
+        'primary-tint': '#F1EEFF',
+        'background': '#F7F7FA',
+        'on-background': '#17162B',
+        'surface': '#FFFFFF',
+        'on-surface': '#17162B',
+        'on-surface-variant': '#5F5E72',
+        'outline': '#E4E3EC',
+        'success': '#137A4B',
+        'on-success': '#FFFFFF',
+        'error': '#B42318',
+        'on-error': '#FFFFFF',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'button': '12px',
+        'card': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'card-pad': '32px',
+        'section': '80px',
+        'section-mobile': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+      },
+      fontSize: {
+        'headline-lg': ['44px', { lineHeight: '52px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg-mobile': ['30px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'title-md': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
+  <style>
+    [hidden] { display: none !important; }
+    .container-max { max-width: 1080px; }
+    .focal-shadow { box-shadow: 0 12px 32px -8px rgba(23, 22, 43, 0.06); }
+  </style>
+</head>
+<body class="bg-background text-on-background font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Header -->
+    <header class="w-full bg-surface border-b border-outline">
+      <div class="container-max mx-auto px-page-margin h-20 flex items-center justify-between gap-gutter-lg">
+        <a href="#top" class="inline-flex items-center gap-gutter-sm text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm">
+          <span class="w-9 h-9 rounded-button bg-primary text-on-primary inline-flex items-center justify-center shrink-0">
+            <i data-lucide="layers" class="w-5 h-5" aria-hidden="true"></i>
+          </span>
+          <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Background Remover</span>
+        </a>
+
+        <nav aria-label="Primary navigation" class="flex items-center gap-gutter-xl">
+          <a href="#top" class="font-label text-label-lg text-primary transition-colors duration-state-change ease-state-change" data-design-text-token="label-lg">Home</a>
+          <a href="#how-it-works" class="font-label text-label-lg text-on-surface-variant hover:text-primary transition-colors duration-state-change ease-state-change" data-design-text-token="label-lg">How it works</a>
+          <a href="#privacy" class="font-label text-label-lg text-on-surface-variant hover:text-primary transition-colors duration-state-change ease-state-change" data-design-text-token="label-lg">Privacy</a>
+          <a href="#about" class="font-label text-label-lg text-on-surface-variant hover:text-primary transition-colors duration-state-change ease-state-change" data-design-text-token="label-lg">About</a>
+        </nav>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main id="top" class="flex-1 w-full flex items-center justify-center">
+      <div class="container-max w-full mx-auto px-page-margin py-section flex flex-col items-center justify-center">
+
+        <!-- Centered Image Selected Card -->
+        <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="w-full max-w-2xl bg-surface border border-outline rounded-card p-card-pad focal-shadow flex flex-col gap-gutter-lg">
+          <!-- Image Preview -->
+          <div class="w-full bg-background border border-outline rounded-card overflow-hidden flex items-center justify-center">
+            <img id="preview-img" src="images/image_1.png" alt="Selected image preview: studio-headphones.jpg" class="w-full max-h-96 object-contain">
+          </div>
+
+          <!-- File Metadata -->
+          <div class="flex items-center justify-between gap-gutter-md px-gutter-xs">
+            <div class="flex items-center gap-gutter-sm min-w-0">
+              <div class="w-10 h-10 rounded-button bg-primary-tint text-primary flex items-center justify-center shrink-0">
+                <i data-lucide="image" class="w-5 h-5" aria-hidden="true"></i>
+              </div>
+              <div class="flex flex-col min-w-0">
+                <p id="file-name" class="font-title text-title-md text-on-surface truncate" data-design-text-token="title-md">
+                  studio-headphones.jpg
+                </p>
+                <p id="file-meta" class="font-body text-body-sm text-on-surface-variant tabular-nums" data-design-text-token="body-sm">
+                  2.4 MB
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Actions -->
+          <input id="replace-input" type="file" accept="image/jpeg,image/png,image/webp" class="sr-only">
+          <footer class="flex flex-wrap items-center justify-between gap-gutter-md pt-gutter-sm border-t border-outline">
+            <div class="flex flex-wrap items-center gap-gutter-md">
+              <!-- COMPONENT: button-primary -->
+              <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center gap-gutter-sm min-h-12 px-gutter-lg py-3 rounded-button bg-primary text-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+                <span data-design-text-token="label-lg">Remove background</span>
+              </button>
+
+              <!-- COMPONENT: button-secondary -->
+              <button id="replace-btn" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-sm min-h-12 px-gutter-lg py-3 rounded-button bg-surface border border-outline text-on-surface font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-primary-tint hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+                <span data-design-text-token="label-lg">Replace image</span>
+              </button>
+            </div>
+
+            <!-- COMPONENT: button-tertiary -->
+            <button data-component-id="button-tertiary" data-component-type="button" data-component-variant="tertiary" type="button" class="inline-flex items-center justify-center gap-gutter-sm min-h-12 px-gutter-md py-3 rounded-button bg-transparent text-on-surface-variant font-label text-label-lg transition-colors duration-state-change ease-state-change hover:text-on-surface hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+              <span data-design-text-token="label-lg">Remove image</span>
+            </button>
+          </footer>
+        </article>
+
+      </div>
+    </main>
+
+  </div>
+
+  <script>
+    const replaceBtn = document.getElementById('replace-btn');
+    const replaceInput = document.getElementById('replace-input');
+    const previewImg = document.getElementById('preview-img');
+    const fileNameEl = document.getElementById('file-name');
+    const fileMetaEl = document.getElementById('file-meta');
+
+    replaceBtn.addEventListener('click', () => replaceInput.click());
+
+    replaceInput.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      fileNameEl.textContent = file.name;
+      fileMetaEl.textContent = `${(file.size / (1024 * 1024)).toFixed(1)} MB`;
+      const reader = new FileReader();
+      reader.onload = (ev) => { previewImg.src = ev.target.result; };
+      reader.readAsDataURL(file);
+    });
+  </script>
+
+
+</body></html>

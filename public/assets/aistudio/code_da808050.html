@@ -1,0 +1,366 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Background Remover — Mobile</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#5B3DF5',
+        'on-primary': '#FFFFFF',
+        'primary-hover': '#4A2FD6',
+        'primary-tint': '#F1EEFF',
+        'background': '#F7F7FA',
+        'on-background': '#17162B',
+        'surface': '#FFFFFF',
+        'on-surface': '#17162B',
+        'on-surface-variant': '#5F5E72',
+        'outline': '#E4E3EC',
+        'success': '#137A4B',
+        'on-success': '#FFFFFF',
+        'error': '#B42318',
+        'on-error': '#FFFFFF',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'button': '12px',
+        'card': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'card-pad': '32px',
+        'section': '80px',
+        'section-mobile': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+      },
+      fontSize: {
+        'headline-lg': ['44px', { lineHeight: '52px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg-mobile': ['30px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'title-md': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
+  <style>
+    [hidden] { display: none !important; }
+    .focal-shadow { box-shadow: 0 12px 32px -8px rgba(23, 22, 43, 0.06); }
+    details > summary { list-style: none; }
+    details > summary::-webkit-details-marker { display: none; }
+    details[open] .accordion-chevron { transform: rotate(180deg); }
+  </style>
+</head>
+<body class="bg-background text-on-background font-body antialiased">
+  <div class="min-h-[884px] flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Mobile Header -->
+    <header class="w-full bg-surface border-b border-outline">
+      <div class="px-page-margin h-16 flex items-center justify-between gap-gutter-md">
+        <a href="#top" class="inline-flex items-center gap-gutter-sm text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm">
+          <span class="w-9 h-9 rounded-button bg-primary text-on-primary inline-flex items-center justify-center shrink-0">
+            <i data-lucide="layers" class="w-5 h-5" aria-hidden="true"></i>
+          </span>
+          <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Background Remover</span>
+        </a>
+
+        <!-- COMPONENT: button-icon -->
+        <button id="menu-toggle" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="mobile-nav" class="inline-flex items-center justify-center w-12 h-12 rounded-button bg-surface border border-outline text-on-surface transition-colors duration-state-change ease-state-change hover:bg-primary-tint hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+          <i data-lucide="menu" class="w-5 h-5" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <nav id="mobile-nav" aria-label="Mobile navigation" hidden class="px-page-margin pb-gutter-md pt-gutter-sm border-t border-outline flex flex-col gap-gutter-xs bg-surface">
+        <a href="#top" class="py-gutter-sm font-label text-label-lg text-primary" data-design-text-token="label-lg">Home</a>
+        <a href="#how-it-works" class="py-gutter-sm font-label text-label-lg text-on-surface-variant" data-design-text-token="label-lg">How it works</a>
+        <a href="#privacy" class="py-gutter-sm font-label text-label-lg text-on-surface-variant" data-design-text-token="label-lg">Privacy</a>
+        <a href="#about" class="py-gutter-sm font-label text-label-lg text-on-surface-variant" data-design-text-token="label-lg">About</a>
+      </nav>
+    </header>
+
+    <!-- Main Content -->
+    <main id="top" class="flex-1 w-full">
+      <div class="px-page-margin py-section-mobile flex flex-col gap-section-mobile">
+
+        <!-- Hero + Upload Card -->
+        <section aria-labelledby="hero-heading-mobile" class="flex flex-col items-center text-center gap-gutter-lg">
+          <div class="flex flex-col items-center gap-gutter-sm">
+            <h1 id="hero-heading-mobile" class="font-headline text-headline-lg-mobile text-on-background text-balance" data-design-text-token="headline-lg-mobile">
+              Remove image backgrounds in seconds
+            </h1>
+            <p class="font-body text-body-md text-on-surface-variant text-pretty" data-design-text-token="body-md">
+              Free and private. Your image never leaves your device.
+            </p>
+          </div>
+
+          <!-- Main Focal Upload Card -->
+          <div data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="w-full bg-surface border border-outline rounded-card p-gutter-md focal-shadow">
+            <div class="border-2 border-dashed border-outline rounded-card px-gutter-md py-gutter-xl flex flex-col items-center justify-center text-center gap-gutter-md">
+              <div class="w-12 h-12 rounded-full bg-primary-tint text-primary flex items-center justify-center">
+                <i data-lucide="upload" class="w-6 h-6" aria-hidden="true"></i>
+              </div>
+
+              <div class="flex flex-col items-center gap-gutter-xs">
+                <p class="font-title text-title-md text-on-surface" data-design-text-token="title-md">
+                  Drag and drop your image here
+                </p>
+                <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">
+                  JPG, PNG or WebP, up to 20 MB
+                </p>
+              </div>
+
+              <input id="file-input-mobile" type="file" accept="image/jpeg,image/png,image/webp" class="sr-only">
+              <!-- COMPONENT: button-primary -->
+              <button id="browse-btn-mobile" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="w-full inline-flex items-center justify-center gap-gutter-sm min-h-12 px-gutter-lg py-3 rounded-button bg-primary text-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+                <span data-design-text-token="label-lg">Browse image</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- How it works -->
+        <section id="how-it-works" aria-labelledby="how-heading-mobile" class="flex flex-col gap-gutter-lg">
+          <h2 id="how-heading-mobile" class="font-headline text-headline-md text-on-background" data-design-text-token="headline-md">
+            How it works
+          </h2>
+
+          <div class="flex flex-col gap-gutter-md">
+            <article data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" class="bg-surface border border-outline rounded-card p-gutter-lg flex flex-col gap-gutter-sm">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="w-8 h-8 rounded-full bg-primary-tint text-primary font-label text-label-sm inline-flex items-center justify-center tabular-nums" data-design-text-token="label-sm">1</span>
+                <h3 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Upload</h3>
+              </div>
+              <p class="font-body text-body-md text-on-surface-variant text-pretty" data-design-text-token="body-md">
+                Choose a photo from your device to open it locally.
+              </p>
+            </article>
+
+            <article data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" class="bg-surface border border-outline rounded-card p-gutter-lg flex flex-col gap-gutter-sm">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="w-8 h-8 rounded-full bg-primary-tint text-primary font-label text-label-sm inline-flex items-center justify-center tabular-nums" data-design-text-token="label-sm">2</span>
+                <h3 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Remove</h3>
+              </div>
+              <p class="font-body text-body-md text-on-surface-variant text-pretty" data-design-text-token="body-md">
+                The AI model separates the subject from the background right in your browser.
+              </p>
+            </article>
+
+            <article data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" class="bg-surface border border-outline rounded-card p-gutter-lg flex flex-col gap-gutter-sm">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="w-8 h-8 rounded-full bg-primary-tint text-primary font-label text-label-sm inline-flex items-center justify-center tabular-nums" data-design-text-token="label-sm">3</span>
+                <h3 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Download</h3>
+              </div>
+              <p class="font-body text-body-md text-on-surface-variant text-pretty" data-design-text-token="body-md">
+                Compare before and after, then save your clean cutout as a transparent PNG.
+              </p>
+            </article>
+          </div>
+        </section>
+
+        <!-- Why use it -->
+        <section id="about" aria-labelledby="why-heading-mobile" class="flex flex-col gap-gutter-lg">
+          <h2 id="why-heading-mobile" class="font-headline text-headline-md text-on-background" data-design-text-token="headline-md">
+            Why use it
+          </h2>
+
+          <div class="flex flex-col gap-gutter-md">
+            <article data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" class="bg-surface border border-outline rounded-card p-gutter-lg flex flex-col gap-gutter-sm">
+              <div class="w-10 h-10 rounded-button bg-primary-tint text-primary flex items-center justify-center">
+                <i data-lucide="user-x" class="w-5 h-5" aria-hidden="true"></i>
+              </div>
+              <h3 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">No sign-up</h3>
+              <p class="font-body text-body-md text-on-surface-variant text-pretty" data-design-text-token="body-md">
+                Start right away with no account, no email required, and no usage limits.
+              </p>
+            </article>
+
+            <article data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" class="bg-surface border border-outline rounded-card p-gutter-lg flex flex-col gap-gutter-sm">
+              <div class="w-10 h-10 rounded-button bg-primary-tint text-primary flex items-center justify-center">
+                <i data-lucide="lock" class="w-5 h-5" aria-hidden="true"></i>
+              </div>
+              <h3 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Private by design</h3>
+              <p class="font-body text-body-md text-on-surface-variant text-pretty" data-design-text-token="body-md">
+                Processing runs locally on your device. Nothing is uploaded or stored online.
+              </p>
+            </article>
+
+            <article data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" class="bg-surface border border-outline rounded-card p-gutter-lg flex flex-col gap-gutter-sm">
+              <div class="w-10 h-10 rounded-button bg-primary-tint text-primary flex items-center justify-center">
+                <i data-lucide="image" class="w-5 h-5" aria-hidden="true"></i>
+              </div>
+              <h3 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Transparent PNG</h3>
+              <p class="font-body text-body-md text-on-surface-variant text-pretty" data-design-text-token="body-md">
+                Export crisp, full-resolution cutouts ready for slides, products, and designs.
+              </p>
+            </article>
+          </div>
+        </section>
+
+        <!-- Privacy -->
+        <section id="privacy" aria-labelledby="privacy-heading-mobile" class="flex flex-col gap-gutter-md">
+          <article data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" class="bg-surface border border-outline rounded-card p-gutter-lg flex flex-col gap-gutter-md">
+            <div class="w-11 h-11 rounded-button bg-primary-tint text-primary flex items-center justify-center shrink-0">
+              <i data-lucide="shield-check" class="w-5 h-5" aria-hidden="true"></i>
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <h2 id="privacy-heading-mobile" class="font-title text-title-md text-on-surface" data-design-text-token="title-md">
+                Your images stay on your device
+              </h2>
+              <p class="font-body text-body-md text-on-surface-variant text-pretty" data-design-text-token="body-md">
+                Background Remover runs an on-device AI model directly inside your web browser. Your photos are never sent to a remote server, never logged, and never shared.
+              </p>
+            </div>
+          </article>
+
+          <!-- Supported formats -->
+          <article data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" class="bg-surface border border-outline rounded-card p-gutter-lg flex flex-col gap-gutter-md">
+            <h2 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">
+              Supported formats
+            </h2>
+            <div class="flex flex-wrap items-center gap-gutter-sm">
+              <span class="px-gutter-md py-gutter-xs rounded-button bg-background border border-outline font-label text-label-sm text-on-surface" data-design-text-token="label-sm">JPG</span>
+              <span class="px-gutter-md py-gutter-xs rounded-button bg-background border border-outline font-label text-label-sm text-on-surface" data-design-text-token="label-sm">JPEG</span>
+              <span class="px-gutter-md py-gutter-xs rounded-button bg-background border border-outline font-label text-label-sm text-on-surface" data-design-text-token="label-sm">PNG</span>
+              <span class="px-gutter-md py-gutter-xs rounded-button bg-background border border-outline font-label text-label-sm text-on-surface" data-design-text-token="label-sm">WebP</span>
+            </div>
+          </article>
+        </section>
+
+        <!-- FAQ -->
+        <section aria-labelledby="faq-heading-mobile" class="flex flex-col gap-gutter-lg">
+          <h2 id="faq-heading-mobile" class="font-headline text-headline-md text-on-background" data-design-text-token="headline-md">
+            Frequently asked questions
+          </h2>
+
+          <!-- COMPONENT: accordion-group -->
+          <div data-component-id="accordion-group" data-component-type="accordion" data-component-variant="group" class="w-full flex flex-col gap-gutter-md">
+            <details class="bg-surface border border-outline rounded-card overflow-hidden">
+              <summary class="flex items-center justify-between gap-gutter-md px-gutter-md py-4 cursor-pointer select-none hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary">
+                <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Are my images uploaded to a server?</span>
+                <i data-lucide="chevron-down" class="accordion-chevron w-5 h-5 text-on-surface-variant shrink-0 transition-transform duration-surface-enter ease-surface-enter" aria-hidden="true"></i>
+              </summary>
+              <div class="px-gutter-md pb-4 pt-gutter-xs border-t border-outline">
+                <p class="font-body text-body-md text-on-surface-variant text-pretty" data-design-text-token="body-md">
+                  No. Once the AI model loads in your browser, all background removal runs locally on your device. Your image never leaves your computer or phone.
+                </p>
+              </div>
+            </details>
+
+            <details class="bg-surface border border-outline rounded-card overflow-hidden">
+              <summary class="flex items-center justify-between gap-gutter-md px-gutter-md py-4 cursor-pointer select-none hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary">
+                <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">What image formats and sizes are supported?</span>
+                <i data-lucide="chevron-down" class="accordion-chevron w-5 h-5 text-on-surface-variant shrink-0 transition-transform duration-surface-enter ease-surface-enter" aria-hidden="true"></i>
+              </summary>
+              <div class="px-gutter-md pb-4 pt-gutter-xs border-t border-outline">
+                <p class="font-body text-body-md text-on-surface-variant text-pretty" data-design-text-token="body-md">
+                  You can open JPG, JPEG, PNG, and WebP files up to 20 MB. Exported results are always saved as high-quality transparent PNG files.
+                </p>
+              </div>
+            </details>
+
+            <details class="bg-surface border border-outline rounded-card overflow-hidden">
+              <summary class="flex items-center justify-between gap-gutter-md px-gutter-md py-4 cursor-pointer select-none hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary">
+                <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Why does the first image take a few extra seconds?</span>
+                <i data-lucide="chevron-down" class="accordion-chevron w-5 h-5 text-on-surface-variant shrink-0 transition-transform duration-surface-enter ease-surface-enter" aria-hidden="true"></i>
+              </summary>
+              <div class="px-gutter-md pb-4 pt-gutter-xs border-t border-outline">
+                <p class="font-body text-body-md text-on-surface-variant text-pretty" data-design-text-token="body-md">
+                  The first time you remove a background, your browser downloads and caches the AI model locally. Subsequent images process much faster.
+                </p>
+              </div>
+            </details>
+
+            <details class="bg-surface border border-outline rounded-card overflow-hidden">
+              <summary class="flex items-center justify-between gap-gutter-md px-gutter-md py-4 cursor-pointer select-none hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary">
+                <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Is it really free with no sign-up?</span>
+                <i data-lucide="chevron-down" class="accordion-chevron w-5 h-5 text-on-surface-variant shrink-0 transition-transform duration-surface-enter ease-surface-enter" aria-hidden="true"></i>
+              </summary>
+              <div class="px-gutter-md pb-4 pt-gutter-xs border-t border-outline">
+                <p class="font-body text-body-md text-on-surface-variant text-pretty" data-design-text-token="body-md">
+                  Yes. Because processing runs on your own hardware rather than paid cloud servers, there are no accounts, credits, or watermarks.
+                </p>
+              </div>
+            </details>
+          </div>
+        </section>
+
+      </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="w-full bg-surface border-t border-outline">
+      <div class="px-page-margin py-gutter-xl flex flex-col gap-gutter-lg">
+        <a href="#top" class="inline-flex items-center gap-gutter-sm text-on-surface">
+          <span class="w-8 h-8 rounded-button bg-primary text-on-primary inline-flex items-center justify-center shrink-0">
+            <i data-lucide="layers" class="w-4 h-4" aria-hidden="true"></i>
+          </span>
+          <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Background Remover</span>
+        </a>
+
+        <nav aria-label="Footer navigation" class="grid grid-cols-2 gap-gutter-sm">
+          <a href="#top" class="font-label text-label-sm text-on-surface-variant hover:text-primary" data-design-text-token="label-sm">Home</a>
+          <a href="#how-it-works" class="font-label text-label-sm text-on-surface-variant hover:text-primary" data-design-text-token="label-sm">How it works</a>
+          <a href="#privacy" class="font-label text-label-sm text-on-surface-variant hover:text-primary" data-design-text-token="label-sm">Privacy</a>
+          <a href="#about" class="font-label text-label-sm text-on-surface-variant hover:text-primary" data-design-text-token="label-sm">About</a>
+        </nav>
+
+        <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">
+          100% browser-based. Your images are processed locally and never leave your device.
+        </p>
+      </div>
+    </footer>
+
+  </div>
+
+  <script>
+    const menuToggle = document.getElementById('menu-toggle');
+    const mobileNav = document.getElementById('mobile-nav');
+    const browseBtnMobile = document.getElementById('browse-btn-mobile');
+    const fileInputMobile = document.getElementById('file-input-mobile');
+
+    menuToggle.addEventListener('click', () => {
+      const isExpanded = menuToggle.getAttribute('aria-expanded') === 'true';
+      menuToggle.setAttribute('aria-expanded', String(!isExpanded));
+      mobileNav.hidden = isExpanded;
+    });
+
+    browseBtnMobile.addEventListener('click', () => fileInputMobile.click());
+  </script>
+
+
+</body></html>
