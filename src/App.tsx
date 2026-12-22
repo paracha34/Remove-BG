@@ -7,10 +7,16 @@ import { SelectedView } from './components/SelectedView';
 import { ProcessingView } from './components/ProcessingView';
 import { ResultView } from './components/ResultView';
 import { InfoSections } from './components/InfoSections';
+import { BeforeAfterLoop } from './components/BeforeAfterLoop';
 import { Footer } from './components/Footer';
 import { decodeImageFile, prepareModelInput } from './utils/imageService';
 import { exportTransparentPng } from './utils/exportService';
 import { MODEL_INPUT_SIZE, validateImageFile } from './utils/imageValidation';
+import {
+  SAMPLE_IMAGES,
+  loadSampleAsFile,
+  type SampleImage,
+} from './data/samples';
 import type { AppState, ErrorCode, WorkerResponse } from './types';
 
 function createInferenceWorker(): Worker {
@@ -19,8 +25,25 @@ function createInferenceWorker(): Worker {
   });
 }
 
+function getInitialTheme(): 'light' | 'dark' {
+  if (typeof window === 'undefined') return 'light';
+  try {
+    const saved = window.localStorage.getItem('bg-remover-theme');
+    if (saved === 'dark' || saved === 'light') return saved;
+  } catch {
+    // Ignore storage access errors
+  }
+  return 'light';
+}
+
 export default function App() {
   const [state, setState] = useState<AppState>({ status: 'idle' });
+  const [theme, setTheme] = useState<'light' | 'dark'>(getInitialTheme);
+  const [loadingSampleId, setLoadingSampleId] = useState<string | null>(null);
+  const [heroSampleIdx, setHeroSampleIdx] = useState<number>(() =>
+    getInitialTheme() === 'light' ? 4 : 3
+  );
+  const [isHeroHovered, setIsHeroHovered] = useState(false);
   const uploadInputRef = useRef<HTMLInputElement | null>(null);
   const workerRef = useRef<Worker | null>(null);
   const bitmapRef = useRef<ImageBitmap | null>(null);
@@ -28,6 +51,21 @@ export default function App() {
   const resultUrlRef = useRef<string | null>(null);
   const activeRunIdRef = useRef(0);
   const pendingScrollRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try {
+      window.localStorage.setItem('bg-remover-theme', theme);
+    } catch {
+      // Ignore storage access errors
+    }
+  }, [theme]);
+
+  const handleToggleTheme = useCallback(() => {
+    const next = theme === 'light' ? 'dark' : 'light';
+    setTheme(next);
+    setHeroSampleIdx(next === 'light' ? 4 : 3);
+  }, [theme]);
 
   const releaseResultUrl = useCallback(() => {
     if (resultUrlRef.current) {
@@ -129,6 +167,47 @@ export default function App() {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     },
     [releaseImageResources, terminateWorker]
+  );
+
+  // Support Ctrl+V / Cmd+V image paste matching remove-bg.bria.ai
+  useEffect(() => {
+    const handlePaste = (event: ClipboardEvent) => {
+      if (state.status !== 'idle' && state.status !== 'error') return;
+      const items = event.clipboardData?.items;
+      if (!items) return;
+      for (const item of Array.from(items)) {
+        if (item.type.startsWith('image/')) {
+          const pasted = item.getAsFile();
+          if (pasted) {
+            event.preventDefault();
+            void handleFileSelected(pasted);
+            return;
+          }
+        }
+      }
+    };
+    window.addEventListener('paste', handlePaste);
+    return () => window.removeEventListener('paste', handlePaste);
+  }, [handleFileSelected, state.status]);
+
+  const handleSelectSample = useCallback(
+    async (sample: SampleImage) => {
+      if (loadingSampleId) return;
+      setLoadingSampleId(sample.id);
+      try {
+        const file = await loadSampleAsFile(sample);
+        await handleFileSelected(file);
+      } catch {
+        setState({
+          status: 'error',
+          error: 'decode',
+          errorSource: 'upload',
+        });
+      } finally {
+        setLoadingSampleId(null);
+      }
+    },
+    [handleFileSelected, loadingSampleId]
   );
 
   const handleReset = useCallback(() => {
@@ -308,11 +387,7 @@ export default function App() {
         (state.status === 'error' && state.errorSource === 'upload');
 
       if (sectionId === 'top') {
-        if (!isHomeVisible && state.status !== 'loadingModel' && state.status !== 'processing') {
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        } else {
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
         return;
       }
 
@@ -322,7 +397,6 @@ export default function App() {
         return;
       }
 
-      // If user is in selected/done/processing error, keep or reset cleanly so anchor resolves
       if (state.status === 'loadingModel' || state.status === 'processing') {
         return;
       }
@@ -332,9 +406,9 @@ export default function App() {
     [handleReset, state.errorSource, state.status]
   );
 
-  const isHomeView =
-    state.status === 'idle' || state.status === 'error';
-  const isSelectedView = state.status === 'selected' && state.file && state.originalUrl;
+  const isHomeView = state.status === 'idle' || state.status === 'error';
+  const isSelectedView =
+    state.status === 'selected' && state.file && state.originalUrl;
   const isProcessingView =
     (state.status === 'loadingModel' || state.status === 'processing') &&
     state.file &&
@@ -346,10 +420,31 @@ export default function App() {
     state.resultUrl &&
     state.resultBlob;
 
+  const activeHeroSample =
+    SAMPLE_IMAGES[heroSampleIdx] ?? SAMPLE_IMAGES[0];
+
+  // Auto-cycle hero demo showcase through all 5 sample images synced to the 5.2s wipe loop
+  useEffect(() => {
+    if (!isHomeView || isHeroHovered) return;
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) return;
+
+    const timer = window.setInterval(() => {
+      setHeroSampleIdx((prev) => (prev + 1) % SAMPLE_IMAGES.length);
+    }, 5200);
+    return () => window.clearInterval(timer);
+  }, [isHomeView, isHeroHovered, heroSampleIdx]);
+
   return (
     <div className="relative min-h-screen flex flex-col bg-transparent text-on-background">
       <AnimatedBackground />
-      <Header onNavigate={handleNavigate} />
+      <Header
+        onNavigate={handleNavigate}
+        theme={theme}
+        onToggleTheme={handleToggleTheme}
+      />
 
       <main
         id="top"
@@ -358,29 +453,94 @@ export default function App() {
         }`}
       >
         {isHomeView && (
-          <div className="container-max w-full mx-auto px-6 py-12 md:py-20 flex flex-col gap-12 md:gap-20">
-            {/* Hero + Upload Card */}
+          <div className="container-max w-full mx-auto px-6 pt-10 pb-16 md:pt-14 md:pb-24 flex flex-col gap-20 md:gap-28">
+            {/* Signature split studio hero layout */}
             <section
               aria-labelledby="hero-heading"
-              className="flex flex-col items-center text-center gap-6 md:gap-8"
+              className="grid grid-cols-1 lg:grid-cols-12 items-center gap-10 lg:gap-12"
             >
-              <div className="flex flex-col items-center gap-2 md:gap-4 max-w-2xl">
-                <h1
-                  id="hero-heading"
-                  className="animate-rise-in text-[30px] leading-[38px] tracking-[-0.25px] md:text-[44px] md:leading-[52px] md:tracking-[-0.5px] font-bold text-on-background text-balance"
+              {/* Left column: Bria showcase image + stark DM Sans display heading */}
+              <div className="lg:col-span-6 flex flex-col items-start text-left gap-5">
+                <div
+                  className="order-last lg:order-first relative w-full max-w-[320px] sm:max-w-[340px] flex flex-col items-center gap-3"
+                  onMouseEnter={() => setIsHeroHovered(true)}
+                  onMouseLeave={() => setIsHeroHovered(false)}
                 >
-                  Remove image{' '}
-                  <span className="hero-gradient-text">backgrounds</span> in
-                  seconds
-                </h1>
-                <p className="animate-rise-in animate-delay-1 text-[16px] leading-[24px] text-on-surface-variant text-pretty">
-                  Free and private. Your image never leaves your device.
-                </p>
+                  <div className="bria-stage w-full rounded-[24px] p-2 transition-transform duration-300 ease-out hover:-translate-y-1">
+                    <div
+                      key={activeHeroSample.id}
+                      className="showcase-fade-in w-full rounded-[18px] overflow-hidden"
+                    >
+                      <BeforeAfterLoop
+                        beforeSrc={activeHeroSample.src}
+                        afterSrc={activeHeroSample.cutoutSrc}
+                        alt={activeHeroSample.alt}
+                        className="aspect-square w-full rounded-[18px]"
+                        showPhaseLabel
+                        badgeLabel={activeHeroSample.category}
+                        delaySec={0}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Clickable demo cycle indicator dots */}
+                  <div
+                    role="tablist"
+                    aria-label="Hero demo images"
+                    className="flex items-center justify-center gap-2"
+                  >
+                    {SAMPLE_IMAGES.map((sample, idx) => {
+                      const isActive = idx === heroSampleIdx;
+                      return (
+                        <button
+                          key={sample.id}
+                          role="tab"
+                          type="button"
+                          aria-selected={isActive}
+                          aria-label={`Show ${sample.category} demo image`}
+                          title={sample.category}
+                          onClick={() => setHeroSampleIdx(idx)}
+                          className={`h-2 rounded-full transition-all duration-300 ease-out cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ${
+                            isActive
+                              ? 'w-7 bg-gradient-to-r from-[#5300C9] via-[#A855D8] to-[#EE9CC0]'
+                              : 'w-2 bg-outline-strong/60 hover:bg-on-surface-variant'
+                          }`}
+                        />
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="animate-rise-in animate-delay-1 flex flex-col items-start gap-3">
+                  <div className="inline-flex items-center gap-2 text-[13.5px] leading-[20px] text-on-surface-variant">
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-btn-bg text-btn-fg font-mono text-[11px] font-semibold">
+                      Free
+                    </span>
+                    <span>private browser-based background remover</span>
+                  </div>
+
+                  <h1
+                    id="hero-heading"
+                    className="bria-h1 pb-1 text-[42px] leading-[1.06] tracking-[-0.04em] sm:text-[56px] lg:text-[72px] font-semibold text-balance"
+                  >
+                    Remove image backgrounds
+                  </h1>
+
+                  <p className="text-[20px] md:text-[25px] leading-[1.25] tracking-[-0.015em] font-medium text-on-surface text-pretty">
+                    The cleanest cutout, from any image.
+                  </p>
+                  <p className="text-[15px] leading-[22px] text-on-surface-variant text-pretty max-w-md">
+                    Drop any image. Free to try, no sign-up.
+                  </p>
+                </div>
               </div>
 
-              <div className="animate-rise-in animate-delay-2 w-full flex flex-col items-center gap-4">
+              {/* Right column: Signature Bria studio upload card with samples */}
+              <div className="animate-rise-in animate-delay-2 lg:col-span-6 w-full flex flex-col items-center lg:items-end gap-4">
                 <UploadCard
                   onFileSelected={handleFileSelected}
+                  onSelectSample={handleSelectSample}
+                  loadingSampleId={loadingSampleId}
                   inputRef={uploadInputRef}
                 />
 
@@ -393,7 +553,10 @@ export default function App() {
               </div>
             </section>
 
-            <InfoSections />
+            <InfoSections
+              onSelectSample={handleSelectSample}
+              loadingSampleId={loadingSampleId}
+            />
           </div>
         )}
 

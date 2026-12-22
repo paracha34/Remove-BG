@@ -45,7 +45,12 @@ async function fetchModelBytes(): Promise<ArrayBuffer> {
       const cache = await caches.open(MODEL_CACHE_NAME);
       const cached = await cache.match(MODEL_URL);
       if (cached && cached.ok) {
-        return await cached.arrayBuffer();
+        const cachedBytes = await cached.arrayBuffer();
+        // Reject truncated/corrupted partial downloads (>10 MB expected for RMBG-1.4)
+        if (cachedBytes.byteLength > 10_000_000) {
+          return cachedBytes;
+        }
+        await cache.delete(MODEL_URL);
       }
     } catch {
       // Cache API may be restricted in private browsing; continue with network fetch
@@ -200,12 +205,19 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
       throw new Error('Model returned no output tensor');
     }
 
-    const rawData = outputTensor.data as Float32Array;
-    const mask = normalizeMaskToAlpha(rawData);
-
     const dims = outputTensor.dims;
     const maskHeight = dims.length >= 2 ? Number(dims[dims.length - 2]) : size;
     const maskWidth = dims.length >= 2 ? Number(dims[dims.length - 1]) : size;
+    const expectedLen = maskWidth * maskHeight;
+    const rawAny = outputTensor.data as ArrayLike<number>;
+    if (!rawAny || rawAny.length < expectedLen) {
+      throw new Error('Model returned an incomplete output mask');
+    }
+    const rawData =
+      rawAny instanceof Float32Array && rawAny.length === expectedLen
+        ? rawAny
+        : Float32Array.from({ length: expectedLen }, (_, i) => Number(rawAny[i]));
+    const mask = normalizeMaskToAlpha(rawData);
 
     post({ type: 'result', mask, width: maskWidth, height: maskHeight }, [
       mask.buffer,

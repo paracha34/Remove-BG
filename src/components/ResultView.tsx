@@ -39,6 +39,7 @@ export function ResultView({
   const [revealFinished, setRevealFinished] = useState(false);
   const [zoom, setZoom] = useState(MIN_ZOOM);
   const [isDragging, setIsDragging] = useState(false);
+  const [backdrop, setBackdrop] = useState<'checker' | 'white' | 'dark'>('checker');
   const stageRef = useRef<HTMLDivElement | null>(null);
   const rafRef = useRef<number | null>(null);
 
@@ -70,7 +71,6 @@ export function ResultView({
     const tick = (now: number) => {
       const elapsed = now - startTime;
       const t = Math.min(1, elapsed / REVEAL_DURATION_MS);
-      // Cubic ease-out for calm, buttery settle
       const eased = 1 - Math.pow(1 - t, 3);
       const next = Math.round(startVal + (endVal - startVal) * eased);
       setSliderPercent(next);
@@ -152,10 +152,10 @@ export function ResultView({
   const outputName = getOutputFilename(file.name);
 
   return (
-    <div className="container-max w-full mx-auto md:px-6 py-6 md:py-8 flex flex-col items-center justify-center flex-1">
-      <article className="animate-screen-enter w-full max-w-4xl bg-surface/95 backdrop-blur-sm md:border border-outline md:rounded-card md:p-8 md:focal-shadow flex flex-col gap-6">
-        {/* Top bar: Status + Zoom controls */}
-        <div className="px-6 md:px-0 flex flex-wrap items-center justify-between gap-3">
+    <div className="container-max w-full mx-auto md:px-6 py-6 md:py-10 flex flex-col items-center justify-center flex-1">
+      <article className="animate-screen-enter bria-stage w-full max-w-4xl md:rounded-[28px] md:p-8 flex flex-col gap-6">
+        {/* Top bar: Status + Zoom circular controls */}
+        <div className="px-6 pt-5 md:p-0 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2 min-w-0">
             <CheckCircle2
               className="icon-check-pulse w-4 h-4 text-success shrink-0"
@@ -163,21 +163,54 @@ export function ResultView({
             />
             <p className="text-[14px] leading-[20px] text-on-surface-variant truncate">
               <span className="hidden sm:inline">Background removed — </span>
-              <span className="text-on-surface font-medium">{outputName}</span>
+              <span className="font-mono text-[13px] text-on-surface font-medium">
+                {outputName}
+              </span>
             </p>
           </div>
 
-          <div
-            className="flex items-center gap-1 shrink-0"
-            role="group"
-            aria-label="Zoom controls"
-          >
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <div
+              className="inline-flex items-center gap-1 p-1 rounded-full bg-surface-2 border border-outline"
+              role="group"
+              aria-label="Preview backdrop"
+            >
+              {(
+                [
+                  { id: 'checker', label: 'Transparent checkerboard', className: 'checkerboard' },
+                  { id: 'white', label: 'White background', className: 'bg-white' },
+                  { id: 'dark', label: 'Dark background', className: 'bg-[#111216]' },
+                ] as const
+              ).map((option) => (
+                <button
+                  key={option.id}
+                  type="button"
+                  onClick={() => setBackdrop(option.id)}
+                  aria-label={option.label}
+                  aria-pressed={backdrop === option.id}
+                  title={option.label}
+                  className={`w-6 h-6 rounded-full border transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                    option.className
+                  } ${
+                    backdrop === option.id
+                      ? 'border-accent ring-2 ring-accent/35 scale-105'
+                      : 'border-outline-strong opacity-80 hover:opacity-100'
+                  }`}
+                />
+              ))}
+            </div>
+
+            <div
+              className="flex items-center gap-1.5 shrink-0"
+              role="group"
+              aria-label="Zoom controls"
+            >
             <button
               type="button"
               onClick={() => setZoom((prev) => stepZoom(prev, 'out'))}
               disabled={zoom <= MIN_ZOOM}
               aria-label="Zoom out"
-              className="group inline-flex items-center justify-center w-10 h-10 rounded-button bg-surface border border-outline text-on-surface transition-all duration-150 ease-out hover:bg-primary-tint hover:border-primary active:scale-95 disabled:opacity-40 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer"
+              className="group inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface border border-outline text-on-surface transition-all duration-150 ease-out hover:bg-surface-2 hover:border-outline-strong active:scale-95 disabled:opacity-40 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent cursor-pointer"
             >
               <ZoomOut className="icon-zoom-pop w-4 h-4" aria-hidden="true" />
             </button>
@@ -186,22 +219,23 @@ export function ResultView({
               onClick={() => setZoom((prev) => stepZoom(prev, 'in'))}
               disabled={zoom >= MAX_ZOOM}
               aria-label="Zoom in"
-              className="group inline-flex items-center justify-center w-10 h-10 rounded-button bg-surface border border-outline text-on-surface transition-all duration-150 ease-out hover:bg-primary-tint hover:border-primary active:scale-95 disabled:opacity-40 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer"
+              className="group inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface border border-outline text-on-surface transition-all duration-150 ease-out hover:bg-surface-2 hover:border-outline-strong active:scale-95 disabled:opacity-40 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent cursor-pointer"
             >
               <ZoomIn className="icon-zoom-pop w-4 h-4" aria-hidden="true" />
             </button>
             <button
               type="button"
               onClick={() => setZoom(stepZoom(zoom, 'fit'))}
-              className="group inline-flex items-center justify-center gap-1.5 h-10 px-3 rounded-button bg-surface border border-outline text-on-surface text-[14px] leading-[20px] font-medium transition-all duration-150 ease-out hover:bg-primary-tint hover:border-primary active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer"
+              className="group inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-full bg-surface border border-outline text-on-surface text-[13px] leading-[18px] font-medium transition-all duration-150 ease-out hover:bg-surface-2 hover:border-outline-strong active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent cursor-pointer"
             >
-              <Maximize2 className="icon-zoom-pop icon-fit-expand w-4 h-4" aria-hidden="true" />
+              <Maximize2 className="icon-zoom-pop icon-fit-expand w-3.5 h-3.5" aria-hidden="true" />
               <span>Fit</span>
             </button>
+            </div>
           </div>
         </div>
 
-        {/* Before / After Comparison Slider */}
+        {/* Before / After Comparison Slider matching Bria's clean stage */}
         <div
           ref={stageRef}
           onPointerDown={handlePointerDown}
@@ -209,9 +243,15 @@ export function ResultView({
           onPointerUp={handlePointerUp}
           onPointerCancel={handlePointerUp}
           data-testid="comparison-slider"
-          className="animate-cutout-settle relative w-full h-80 md:h-[440px] checkerboard border-y md:border border-outline md:rounded-card overflow-hidden select-none touch-none cursor-ew-resize"
+          className={`animate-cutout-settle relative w-full h-80 md:h-[460px] ${
+            backdrop === 'white'
+              ? 'bg-white'
+              : backdrop === 'dark'
+              ? 'bg-[#111216]'
+              : 'checkerboard'
+          } border-y md:border border-outline md:rounded-[22px] overflow-hidden select-none touch-none cursor-ew-resize transition-colors duration-200`}
         >
-          {/* After layer (transparent PNG over checkerboard) */}
+          {/* After layer (transparent PNG over chosen backdrop) */}
           <div
             className="absolute inset-0 flex items-center justify-center pointer-events-none transition-transform duration-150 ease-out"
             style={{ transform: `scale(${zoom})` }}
@@ -220,7 +260,11 @@ export function ResultView({
               src={resultUrl}
               alt="Image with background removed"
               draggable={false}
-              className="w-full h-full object-contain"
+              className={`w-full h-full object-contain ${
+                revealFinished && !isDragging && zoom === MIN_ZOOM
+                  ? 'img-cutout-float'
+                  : ''
+              }`}
             />
           </div>
 
@@ -242,22 +286,21 @@ export function ResultView({
             </div>
           </div>
 
-          {/* Corner labels */}
-          <span className="absolute top-3 left-3 px-2 py-0.5 rounded-sm bg-surface/90 border border-outline text-[12px] font-medium text-on-surface pointer-events-none">
+          {/* Glass pill corner labels */}
+          <span className="absolute top-3.5 left-3.5 px-3 py-1 rounded-full bg-surface/85 backdrop-blur-md border border-outline text-[12px] font-medium text-on-surface pointer-events-none">
             Before
           </span>
-          <span className="absolute top-3 right-3 px-2 py-0.5 rounded-sm bg-surface/90 border border-outline text-[12px] font-medium text-on-surface pointer-events-none">
+          <span className="absolute top-3.5 right-3.5 px-3 py-1 rounded-full bg-surface/85 backdrop-blur-md border border-outline text-[12px] font-medium text-on-surface pointer-events-none">
             After
           </span>
 
-          {/* Vertical divider line & accessible drag handle */}
+          {/* Crisp vertical divider & accessible circular handle */}
           <div
-            className={`absolute inset-y-0 w-0.5 bg-surface pointer-events-none ${
+            className={`absolute inset-y-0 w-[2px] bg-white/95 pointer-events-none ${
               isRevealing ? 'reveal-glow-line' : ''
             }`}
             style={{ left: `${sliderPercent}%`, transform: 'translateX(-50%)' }}
           >
-            <div className="absolute inset-y-0 -left-px w-[2px] bg-primary/85" />
             <div
               role="slider"
               tabIndex={0}
@@ -266,12 +309,12 @@ export function ResultView({
               aria-valuemax={100}
               aria-valuenow={sliderPercent}
               onKeyDown={handleKeyDown}
-              className={`pointer-events-auto absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-surface border border-outline focal-shadow flex items-center justify-center text-primary transition-transform duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ${
+              className={`pointer-events-auto absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-surface/95 backdrop-blur-md border border-outline-strong focal-shadow flex items-center justify-center text-on-surface transition-transform duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ${
                 isDragging ? 'scale-110' : ''
               } ${revealFinished && !isDragging ? 'animate-handle-halo' : ''}`}
             >
               <MoveHorizontal
-                className={`w-5 h-5 ${!isDragging ? 'icon-handle-nudge' : ''}`}
+                className={`w-4 h-4 ${!isDragging ? 'icon-handle-nudge' : ''}`}
                 aria-hidden="true"
               />
             </div>
@@ -280,28 +323,28 @@ export function ResultView({
           {/* Celebratory sparkle pops as cutout reveal settles */}
           {revealFinished && (
             <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-              <Sparkles className="reveal-sparkle-pop absolute top-[26%] right-[22%] w-6 h-6 text-primary" />
-              <Sparkles className="reveal-sparkle-pop reveal-sparkle-pop-2 absolute top-[38%] left-[56%] w-5 h-5 text-success" />
-              <Sparkles className="reveal-sparkle-pop reveal-sparkle-pop-3 absolute bottom-[28%] right-[30%] w-4 h-4 text-primary/80" />
+              <Sparkles className="reveal-sparkle-pop absolute top-[26%] right-[22%] w-6 h-6 text-accent" />
+              <Sparkles className="reveal-sparkle-pop reveal-sparkle-pop-2 absolute top-[38%] left-[56%] w-5 h-5 text-[#C86FD8]" />
+              <Sparkles className="reveal-sparkle-pop reveal-sparkle-pop-3 absolute bottom-[28%] right-[30%] w-4 h-4 text-[#EE9CC0]" />
             </div>
           )}
         </div>
 
         {/* Actions */}
-        <footer className="px-6 md:px-0 flex flex-col md:flex-row md:flex-wrap items-stretch md:items-center justify-between gap-2 md:gap-4 pt-2 md:border-t md:border-outline">
+        <footer className="px-6 pb-6 md:p-0 flex flex-col md:flex-row md:flex-wrap items-stretch md:items-center justify-between gap-2.5 md:gap-4 pt-2 md:border-t md:border-outline md:pt-5">
           <button
             type="button"
             onClick={handleDownload}
-            className="btn-sheen w-full md:w-auto inline-flex items-center justify-center gap-2 min-h-12 px-6 py-3 rounded-button bg-primary text-on-primary text-[16px] leading-[24px] font-semibold transition-all duration-150 ease-out hover:bg-primary-hover hover:-translate-y-0.5 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 cursor-pointer"
+            className="btn-sheen w-full md:w-auto inline-flex items-center justify-center gap-2 min-h-12 px-8 py-3 rounded-full text-[15.5px] leading-[22px] font-semibold transition-all duration-150 ease-out hover:-translate-y-0.5 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 cursor-pointer"
           >
-            <Download className="icon-download-bounce w-5 h-5" aria-hidden="true" />
+            <Download className="icon-download-bounce w-4 h-4" aria-hidden="true" />
             <span>Download PNG</span>
           </button>
 
           <button
             type="button"
             onClick={onReset}
-            className="w-full md:w-auto inline-flex items-center justify-center gap-2 min-h-12 px-6 py-3 rounded-button bg-surface border border-outline text-on-surface text-[16px] leading-[24px] font-semibold transition-all duration-150 ease-out hover:bg-primary-tint hover:border-primary active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 cursor-pointer"
+            className="w-full md:w-auto inline-flex items-center justify-center gap-2 min-h-12 px-7 py-3 rounded-full bg-surface border border-outline-strong text-on-surface text-[15px] leading-[22px] font-medium transition-all duration-150 ease-out hover:bg-btn2-hover active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 cursor-pointer"
           >
             Process another image
           </button>

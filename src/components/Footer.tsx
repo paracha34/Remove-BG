@@ -5,7 +5,7 @@ interface FooterProps {
 }
 
 const FOOTER_LINKS = [
-  { id: 'top', label: 'Home' },
+  { id: 'top', label: 'Try it' },
   { id: 'how-it-works', label: 'How it works' },
   { id: 'privacy', label: 'Privacy' },
   { id: 'about', label: 'About' },
@@ -21,43 +21,41 @@ export function Footer({ onNavigate }: FooterProps) {
   };
 
   return (
-    <footer className="w-full bg-surface/85 backdrop-blur-md border-t border-outline">
-      <div className="container-max mx-auto px-6 py-8 flex flex-col gap-6">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+    <footer className="w-full border-t border-outline bg-surface/60 backdrop-blur-md">
+      <div className="container-max mx-auto px-6 py-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
           <a
             href="#top"
             onClick={(e) => handleNavClick(e, 'top')}
-            className="group inline-flex items-center gap-2 text-on-surface w-fit focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 rounded-sm"
+            className="group inline-flex items-center gap-2.5 text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 rounded-full"
           >
-            <span className="w-8 h-8 rounded-button bg-primary text-on-primary inline-flex items-center justify-center shrink-0 transition-transform duration-200 ease-out group-hover:-rotate-6 group-hover:scale-105">
-              <Layers className="icon-layers-float w-4 h-4" aria-hidden="true" />
+            <span className="bria-brand-badge w-7 h-7 rounded-full text-on-primary inline-flex items-center justify-center shrink-0 transition-transform duration-200 ease-out group-hover:-rotate-6 group-hover:scale-105">
+              <Layers className="icon-layers-float w-3.5 h-3.5" aria-hidden="true" />
             </span>
-            <span className="text-[18px] leading-[26px] font-semibold text-on-surface">
+            <span className="text-[14px] leading-[20px] font-semibold text-on-surface">
               Background Remover
             </span>
           </a>
-
-          <nav
-            aria-label="Footer navigation"
-            className="grid grid-cols-2 md:flex md:items-center gap-2 md:gap-8"
-          >
-            {FOOTER_LINKS.map((link) => (
-              <a
-                key={link.id}
-                href={`#${link.id}`}
-                onClick={(e) => handleNavClick(e, link.id)}
-                className="text-[14px] leading-[20px] font-medium text-on-surface-variant hover:text-primary transition-colors duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm"
-              >
-                {link.label}
-              </a>
-            ))}
-          </nav>
+          <span className="text-[13px] text-muted hidden md:inline">
+            · 100% browser-based · Zero uploads
+          </span>
         </div>
 
-        <p className="text-[14px] leading-[20px] text-on-surface-variant">
-          100% browser-based. Your images are processed locally and never leave
-          your device.
-        </p>
+        <nav
+          aria-label="Footer navigation"
+          className="flex flex-wrap items-center gap-6"
+        >
+          {FOOTER_LINKS.map((link) => (
+            <a
+              key={link.id}
+              href={`#${link.id}`}
+              onClick={(e) => handleNavClick(e, link.id)}
+              className="text-[13px] leading-[20px] font-medium text-muted hover:text-on-surface transition-colors duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-sm"
+            >
+              {link.label}
+            </a>
+          ))}
+        </nav>
       </div>
     </footer>
   );

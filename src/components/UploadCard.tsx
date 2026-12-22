@@ -1,12 +1,21 @@
 import { useRef, useState } from 'react';
-import { ImagePlus, Upload } from 'lucide-react';
+import { ArrowDown, Image as ImageIcon, ShieldCheck, Upload } from 'lucide-react';
+import { SAMPLE_IMAGES, type SampleImage } from '../data/samples';
+import { BeforeAfterLoop } from './BeforeAfterLoop';
 
 interface UploadCardProps {
   onFileSelected: (file: File) => void;
+  onSelectSample: (sample: SampleImage) => void;
+  loadingSampleId?: string | null;
   inputRef?: React.RefObject<HTMLInputElement | null>;
 }
 
-export function UploadCard({ onFileSelected, inputRef }: UploadCardProps) {
+export function UploadCard({
+  onFileSelected,
+  onSelectSample,
+  loadingSampleId,
+  inputRef,
+}: UploadCardProps) {
   const internalRef = useRef<HTMLInputElement | null>(null);
   const fileInputRef = inputRef ?? internalRef;
   const [isDragging, setIsDragging] = useState(false);
@@ -17,7 +26,6 @@ export function UploadCard({ onFileSelected, inputRef }: UploadCardProps) {
 
   const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    // Reset input value so selecting the same file again still fires onChange
     event.target.value = '';
     if (file) {
       onFileSelected(file);
@@ -51,70 +59,117 @@ export function UploadCard({ onFileSelected, inputRef }: UploadCardProps) {
   };
 
   return (
-    <div
-      onDragOver={handleDragOver}
-      onDragLeave={handleDragLeave}
-      onDrop={handleDrop}
-      className={`w-full max-w-2xl bg-surface/95 backdrop-blur-sm border border-outline rounded-card p-4 md:p-8 focal-shadow transition-all duration-200 ease-out ${
-        isDragging ? 'scale-[1.02] border-primary ring-4 ring-primary/15' : 'hover:border-primary/40'
-      }`}
-    >
+    <div className="w-full max-w-[540px] flex flex-col items-center gap-3.5">
+      {/* Bria-style segmented tab pill */}
+      <div className="inline-flex items-center gap-1 p-1 rounded-button bg-surface-2 border border-outline">
+        <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-[9px] bg-surface text-on-surface text-[13px] leading-[18px] font-medium shadow-[0_1px_2px_rgba(14,11,20,0.08)]">
+          <ImageIcon className="icon-image-bob w-3.5 h-3.5 text-accent" aria-hidden="true" />
+          <span>Image</span>
+        </span>
+        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[13px] leading-[18px] font-medium text-muted">
+          <ShieldCheck className="icon-shield-breathe w-3.5 h-3.5" aria-hidden="true" />
+          <span>Local AI</span>
+        </span>
+      </div>
+
+      {/* Main Bria rounded studio dropzone card */}
       <div
-        className={`group border-2 border-dashed rounded-card px-4 py-8 md:p-8 flex flex-col items-center justify-center text-center gap-4 md:gap-6 transition-all duration-200 ease-out ${
-          isDragging
-            ? 'bg-primary-tint border-primary'
-            : 'border-outline hover:bg-primary-tint/70 hover:border-primary'
+        onDragOver={handleDragOver}
+        onDragLeave={handleDragLeave}
+        onDrop={handleDrop}
+        className={`bria-stage w-full rounded-[28px] p-3.5 sm:p-4 transition-all duration-200 ease-out ${
+          isDragging ? 'scale-[1.018] ring-4 ring-accent/20' : ''
         }`}
       >
-        <div className="relative flex items-center justify-center">
-          <span aria-hidden="true" className="upload-ring-pulse" />
-          <span
+        <div
+          className={`group rounded-[22px] border-[1.5px] border-dashed px-5 py-11 sm:px-8 sm:py-14 flex flex-col items-center justify-center text-center gap-5 transition-all duration-200 ease-out ${
+            isDragging
+              ? 'bg-primary-tint/70 border-accent'
+              : 'border-outline-strong hover:border-accent/55'
+          }`}
+        >
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+            onChange={handleInputChange}
+            tabIndex={-1}
             aria-hidden="true"
-            className="upload-ring-pulse upload-ring-pulse-delayed"
+            className="sr-only"
+            data-testid="image-file-input"
           />
-          <div
-            className={`relative w-12 h-12 md:w-14 md:h-14 rounded-full bg-primary-tint text-primary flex items-center justify-center shrink-0 transition-transform duration-200 ${
-              isDragging ? 'scale-115' : 'animate-gentle-float'
-            }`}
+
+          <button
+            type="button"
+            onClick={handleBrowse}
+            className="btn-browse-live w-full sm:w-auto inline-flex items-center justify-center gap-2.5 min-h-[54px] px-10 py-3.5 rounded-full text-[17.5px] leading-[24px] font-semibold tracking-[-0.01em] transition-transform duration-200 ease-out hover:-translate-y-0.5 hover:scale-[1.03] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 cursor-pointer"
           >
             <Upload
-              className="icon-upload-bounce w-6 h-6 transition-transform duration-200 ease-out group-hover:-translate-y-0.5"
+              className="icon-browse-pop relative z-10 w-[18px] h-[18px] transition-transform duration-200 ease-out"
               aria-hidden="true"
             />
+            <span className="relative z-10">Browse image</span>
+          </button>
+
+          <p className="text-[14.5px] leading-[21px] text-on-surface-variant">
+            or drop a file, or{' '}
+            <span className="underline decoration-outline-strong underline-offset-4">
+              paste an image
+            </span>
+          </p>
+
+          {/* Signature Bria sample thumbnails row */}
+          <div className="pt-2 flex flex-col items-center gap-3 w-full">
+            <a
+              href="#stunning-quality"
+              onClick={(e) => {
+                e.preventDefault();
+                document
+                  .getElementById('stunning-quality')
+                  ?.scrollIntoView({ behavior: 'smooth' });
+              }}
+              className="inline-flex items-center gap-1 text-[13.5px] leading-[19px] text-on-surface-variant hover:text-on-surface transition-colors"
+            >
+              <span>No image?</span>
+              <span className="underline underline-offset-4 font-medium text-on-surface inline-flex items-center gap-0.5">
+                Try an example
+                <ArrowDown className="w-3.5 h-3.5" aria-hidden="true" />
+              </span>
+            </a>
+
+            <div className="flex items-center justify-center gap-2 sm:gap-2.5 flex-wrap">
+              {SAMPLE_IMAGES.map((sample, idx) => {
+                const isLoading = loadingSampleId === sample.id;
+                return (
+                  <button
+                    key={sample.id}
+                    type="button"
+                    onClick={() => onSelectSample(sample)}
+                    disabled={!!loadingSampleId}
+                    title={`Try ${sample.label}`}
+                    aria-label={`Try example image: ${sample.label}`}
+                    className={`bria-sample-thumb relative w-14 h-14 sm:w-[60px] sm:h-[60px] rounded-[13px] overflow-hidden border border-outline bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 cursor-pointer disabled:opacity-60 ${
+                      isLoading ? 'ring-2 ring-accent scale-95' : ''
+                    }`}
+                  >
+                    <BeforeAfterLoop
+                      beforeSrc={sample.src}
+                      afterSrc={sample.cutoutSrc}
+                      alt={sample.alt}
+                      variant="thumb"
+                      delaySec={idx * 0.55}
+                      className="w-full h-full"
+                    />
+                  </button>
+                );
+              })}
+            </div>
           </div>
-        </div>
 
-        <div className="flex flex-col items-center gap-1">
-          <p className="text-[18px] leading-[26px] font-semibold text-on-surface">
-            Drag and drop your image here
-          </p>
-          <p className="text-[14px] leading-[20px] text-on-surface-variant">
-            JPG, PNG or WebP, up to 20 MB
+          <p className="font-mono text-[11.5px] leading-[16px] text-muted tracking-[0.01em]">
+            JPG · PNG · WebP — up to 20 MB
           </p>
         </div>
-
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
-          onChange={handleInputChange}
-          tabIndex={-1}
-          aria-hidden="true"
-          className="sr-only"
-          data-testid="image-file-input"
-        />
-
-        <button
-          type="button"
-          onClick={handleBrowse}
-          className="btn-browse-live w-full md:w-auto inline-flex items-center justify-center gap-2 min-h-12 px-7 py-3 rounded-button text-on-primary text-[16px] leading-[24px] font-semibold transition-transform duration-200 ease-out hover:-translate-y-0.5 hover:scale-[1.03] active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 cursor-pointer"
-        >
-          <ImagePlus
-            className="icon-browse-pop relative z-10 w-5 h-5 transition-transform duration-200 ease-out"
-            aria-hidden="true"
-          />
-          <span className="relative z-10">Browse image</span>
-        </button>
       </div>
     </div>
   );

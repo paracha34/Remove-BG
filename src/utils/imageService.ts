@@ -1,5 +1,5 @@
 import { MODEL_INPUT_SIZE, validateImageDimensions } from './imageValidation';
-import { rgbaToNormalizedCHW } from './imageMath';
+import { computeLetterboxRect, rgbaToNormalizedCHW } from './imageMath';
 import type { ErrorCode } from '../types';
 
 export interface DecodedImage {
@@ -48,8 +48,9 @@ export async function decodeImageFile(
 }
 
 /**
- * Draw an ImageBitmap into a 1024x1024 canvas and pack normalized RGB CHW float32 data
- * for ONNX model inference.
+ * Draw an ImageBitmap into a 1024x1024 canvas preserving natural aspect ratio
+ * (letterboxed on neutral white so transparent PNGs never turn pure black) and
+ * pack normalized RGB CHW float32 data for ONNX model inference.
  */
 export function prepareModelInput(
   bitmap: ImageBitmap,
@@ -62,7 +63,15 @@ export function prepareModelInput(
   if (!ctx) {
     throw new Error('Canvas 2D context unavailable');
   }
-  ctx.drawImage(bitmap, 0, 0, size, size);
+
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(0, 0, size, size);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+
+  const rect = computeLetterboxRect(bitmap.width, bitmap.height, size);
+  ctx.drawImage(bitmap, rect.dx, rect.dy, rect.drawWidth, rect.drawHeight);
+
   const imageData = ctx.getImageData(0, 0, size, size);
   const chw = rgbaToNormalizedCHW(imageData.data, size);
   // Release temporary canvas backing buffer
