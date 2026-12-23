@@ -6,8 +6,10 @@ const MODEL_URL =
   'https://huggingface.co/briaai/RMBG-1.4/resolve/main/onnx/model_quantized.onnx';
 const MODEL_CACHE_NAME = 'bg-remover-model-v1';
 
-// Configure self-hosted ONNX Runtime WASM artifacts under /ort/
-ort.env.wasm.wasmPaths = `${self.location.origin}/ort/`;
+// Load the pinned ONNX Runtime WASM assets from jsDelivr. Keeping the large
+// .wasm binary out of /public avoids Cloudflare Pages' per-file asset limit.
+ort.env.wasm.wasmPaths =
+  'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/';
 // Single-threaded WASM works reliably without COOP/COEP headers in iframes
 ort.env.wasm.numThreads = 1;
 ort.env.wasm.proxy = false;
