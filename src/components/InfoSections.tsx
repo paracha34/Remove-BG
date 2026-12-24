@@ -124,6 +124,46 @@ export function InfoSections({
         </div>
       </section>
 
+      {/* Search-focused guide for visitors looking for a free BG remover */}
+      <section
+        id="background-remover-guide"
+        aria-labelledby="background-remover-guide-heading"
+        className="flex flex-col gap-5"
+      >
+        <div className="flex flex-col gap-2">
+          <h2
+            id="background-remover-guide-heading"
+            className="text-[28px] md:text-[36px] leading-[1.1] tracking-[-0.03em] font-semibold text-on-background"
+          >
+            Remove BG from Images Online
+          </h2>
+          <p className="text-[15px] leading-[24px] text-on-surface-variant text-pretty">
+            Use this free background remover to remove the background from a photo and create a clean, transparent PNG. Choose a JPG, JPEG, PNG or WebP image, let the browser-based AI separate the subject, then download the result. You do not need to create an account or enter an email address.
+          </p>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <article className="bria-card rounded-[24px] p-6 flex flex-col gap-2">
+            <h3 className="text-[18px] leading-[25px] font-semibold text-on-surface">
+              Made for photos, products and designs
+            </h3>
+            <p className="text-[15px] leading-[23px] text-on-surface-variant text-pretty">
+              Create transparent cutouts for product listings, profile photos, presentations, social posts and design projects. Save the result as a PNG so you can place the subject over a new background.
+            </p>
+          </article>
+          <article className="bria-card rounded-[24px] p-6 flex flex-col gap-2">
+            <h3 className="text-[18px] leading-[25px] font-semibold text-on-surface">
+              Your photo stays on your device
+            </h3>
+            <p className="text-[15px] leading-[23px] text-on-surface-variant text-pretty">
+              The AI model runs in your browser. Your photo is processed locally and is not uploaded to the app or stored on its servers. The first model download may take longer. Later visits can reuse the model cached by your browser.
+            </p>
+          </article>
+        </div>
+        <p className="text-[14px] leading-[22px] text-on-surface-variant">
+          Supported input formats: JPG, JPEG, PNG and WebP, up to 20 MB. Results are exported as transparent PNG files at the original image dimensions.
+        </p>
+      </section>
+
       {/* Why use it */}
       <section
         id="about"
