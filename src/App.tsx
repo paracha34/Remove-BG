@@ -7,6 +7,7 @@ import { ProcessingView } from './components/ProcessingView';
 import { ResultView } from './components/ResultView';
 import { InfoSections } from './components/InfoSections';
 import { BeforeAfterLoop } from './components/BeforeAfterLoop';
+import { ADSTERRA_UNITS, AdBanner, AdSmartlinkCard } from './components/AdSlots';
 import { Footer } from './components/Footer';
 import { decodeImageFile, prepareModelInput } from './utils/imageService';
 import { exportTransparentPng } from './utils/exportService';
@@ -487,19 +488,30 @@ export default function App() {
         onToggleTheme={handleToggleTheme}
       />
 
-      <main
-        id="top"
-        className={`flex-1 w-full flex flex-col ${
-          isSelectedView || isProcessingView ? 'justify-center' : ''
-        }`}
-      >
-        {isHomeView && (
-          <div className="container-max w-full mx-auto px-6 pt-10 pb-16 md:pt-16 md:pb-24 flex flex-col gap-24 md:gap-28">
-            {/* Exact live remove-bg.bria.ai split studio hero */}
-            <section
-              aria-labelledby="hero-heading"
-              className="grid grid-cols-1 lg:grid-cols-12 items-center gap-10 lg:gap-12"
-            >
+      <div className="w-full max-w-[1520px] mx-auto px-4 sm:px-6 xl:px-4 flex-1 grid grid-cols-1 xl:grid-cols-[176px_minmax(0,1fr)_176px] gap-x-4 gap-y-8 items-start">
+        {/* Left sticky rail: Adsterra Banner 160x600 (33064013) */}
+        <aside
+          aria-label="Advertisement"
+          className="order-3 xl:order-1 pb-10 xl:pb-8 xl:pt-12 xl:sticky xl:top-[84px] flex justify-center"
+        >
+          <AdBanner unit={ADSTERRA_UNITS.banner160x600} />
+        </aside>
+
+        <main
+          id="top"
+          className={`order-1 xl:order-2 min-w-0 w-full flex flex-col ${
+            isSelectedView || isProcessingView
+              ? 'justify-center min-h-[calc(100vh-88px)]'
+              : ''
+          }`}
+        >
+          {isHomeView && (
+            <div className="w-full max-w-[1160px] mx-auto px-1 sm:px-2 xl:px-3 pt-8 pb-10 md:pt-12 md:pb-16 xl:pb-24 flex flex-col gap-20 md:gap-24">
+              {/* Exact live remove-bg.bria.ai split studio hero */}
+              <section
+                aria-labelledby="hero-heading"
+                className="grid grid-cols-1 lg:grid-cols-12 items-center gap-8 lg:gap-10 xl:gap-8"
+              >
               {/* Left column: floating demo showcase + Free pill + giant DM Sans H1 */}
               <div className="lg:col-span-6 flex flex-col items-start text-left gap-5">
                 <div
@@ -562,7 +574,7 @@ export default function App() {
 
                   <h1
                     id="hero-heading"
-                    className="pb-1 text-[44px] leading-[1.03] tracking-[-0.04em] sm:text-[58px] lg:text-[74px] font-semibold text-on-background text-balance"
+                    className="pb-1 text-[42px] leading-[1.03] tracking-[-0.04em] sm:text-[54px] lg:text-[62px] xl:text-[50px] min-[1400px]:text-[60px] 2xl:text-[68px] font-semibold text-on-background text-balance"
                   >
                     Remove image backgrounds
                   </h1>
@@ -634,7 +646,17 @@ export default function App() {
             onReset={handleReset}
           />
         )}
-      </main>
+        </main>
+
+        {/* Right sticky rail: Adsterra Banner 160x300 (33064011) + Smartlink (33064014) */}
+        <aside
+          aria-label="Advertisement and sponsored link"
+          className="order-2 xl:order-3 pt-2 xl:pt-12 xl:pb-8 xl:sticky xl:top-[84px] flex flex-row flex-wrap xl:flex-col items-start justify-center gap-5"
+        >
+          <AdBanner unit={ADSTERRA_UNITS.banner160x300} />
+          <AdSmartlinkCard unit={ADSTERRA_UNITS.smartlink} />
+        </aside>
+      </div>
 
       {isHomeView && <Footer onNavigate={handleNavigate} />}
     </div>

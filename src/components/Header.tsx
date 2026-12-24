@@ -28,7 +28,7 @@ export function Header({ onNavigate, theme, onToggleTheme }: HeaderProps) {
 
   return (
     <header className="bria-header sticky top-0 z-40 w-full">
-      <div className="container-max mx-auto px-6 h-16 md:h-[72px] flex items-center justify-between gap-4 md:gap-8">
+      <div className="w-full max-w-[1520px] mx-auto px-4 sm:px-6 xl:px-4 h-16 md:h-[72px] flex items-center justify-between gap-4 md:gap-8">
         <div className="flex items-center gap-8 min-w-0">
           <a
             href="#top"

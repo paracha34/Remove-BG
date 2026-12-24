@@ -188,12 +188,13 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
   const data = event.data;
   if (!data || data.type !== 'process') return;
 
+  const { runId } = data;
   let inputTensor: ort.Tensor | null = null;
   let outputs: Record<string, ort.Tensor> | null = null;
 
   try {
     const session = await getSession();
-    post({ type: 'status', status: 'processing' });
+    post({ type: 'status', runId, status: 'processing' });
 
     const size = data.size;
     inputTensor = new ort.Tensor('float32', data.imageData, [1, 3, size, size]);
@@ -221,11 +222,11 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
         : Float32Array.from({ length: expectedLen }, (_, i) => Number(rawAny[i]));
     const mask = normalizeMaskToAlpha(rawData);
 
-    post({ type: 'result', mask, width: maskWidth, height: maskHeight }, [
+    post({ type: 'result', runId, mask, width: maskWidth, height: maskHeight }, [
       mask.buffer,
     ]);
   } catch (err) {
-    post({ type: 'error', code: classifyError(err) });
+    post({ type: 'error', runId, code: classifyError(err) });
   } finally {
     if (inputTensor && typeof inputTensor.dispose === 'function') {
       inputTensor.dispose();

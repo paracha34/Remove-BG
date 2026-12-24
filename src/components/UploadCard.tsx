@@ -81,7 +81,7 @@ export function UploadCard({
         }`}
       >
         <div
-          className={`rounded-[22px] border border-dashed px-6 py-12 sm:px-9 sm:py-16 flex flex-col items-center justify-center text-center gap-5 transition-colors duration-150 ease-out ${
+          className={`rounded-[22px] border border-dashed px-5 py-11 sm:px-8 sm:py-14 xl:px-5 min-[1400px]:px-9 min-[1400px]:py-16 flex flex-col items-center justify-center text-center gap-5 transition-colors duration-150 ease-out ${
             isDragging
               ? 'bg-primary-tint/70 border-accent'
               : 'border-outline-strong hover:border-accent/60'
@@ -138,7 +138,7 @@ export function UploadCard({
               </span>
             </a>
 
-            <div className="flex items-center justify-center gap-2.5 flex-wrap">
+            <div className="flex items-center justify-center gap-2 sm:gap-2.5 xl:gap-2 min-[1400px]:gap-2.5 flex-wrap xl:flex-nowrap">
               {SAMPLE_IMAGES.map((sample, idx) => {
                 const isLoading = loadingSampleId === sample.id;
                 return (
@@ -149,7 +149,7 @@ export function UploadCard({
                     disabled={!!loadingSampleId}
                     title={`Try ${sample.label}`}
                     aria-label={`Try example image: ${sample.label}`}
-                    className={`relative w-14 h-14 sm:w-[62px] sm:h-[62px] rounded-[14px] overflow-hidden border border-outline bg-surface transition-all duration-200 ease-out hover:-translate-y-1.5 hover:scale-105 hover:border-accent/60 hover:shadow-[0_10px_22px_-8px_rgba(83,0,201,0.4)] active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 cursor-pointer disabled:opacity-60 ${
+                    className={`relative w-13 h-13 sm:w-[58px] sm:h-[58px] xl:w-[52px] xl:h-[52px] min-[1400px]:w-[62px] min-[1400px]:h-[62px] shrink-0 rounded-[14px] overflow-hidden border border-outline bg-surface transition-all duration-200 ease-out hover:-translate-y-1.5 hover:scale-105 hover:border-accent/60 hover:shadow-[0_10px_22px_-8px_rgba(83,0,201,0.4)] active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 cursor-pointer disabled:opacity-60 ${
                       isLoading ? 'ring-2 ring-accent scale-95' : ''
                     }`}
                   >

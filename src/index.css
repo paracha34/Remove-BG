@@ -190,6 +190,11 @@ body {
   box-shadow: var(--bria-card-shadow);
 }
 
+.adsterra-frame,
+[data-theme="dark"] .adsterra-frame {
+  color-scheme: light;
+}
+
 .bria-primary-btn {
   background-color: var(--bria-btn-bg);
   color: var(--bria-btn-fg);
