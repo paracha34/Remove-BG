@@ -38,7 +38,7 @@ export default defineConfig(() => {
         apply: 'build',
         generateBundle(_options, bundle): void {
           for (const fileName of Object.keys(bundle)) {
-            if (/^assets\\/ort-wasm.*\\.wasm$/i.test(fileName)) {
+            if (fileName.startsWith('assets/ort-wasm') && fileName.endsWith('.wasm')) {
               delete bundle[fileName];
             }
           }
@@ -47,7 +47,7 @@ export default defineConfig(() => {
           const assetsDir = path.resolve(rootDir, 'dist/assets');
           if (!fs.existsSync(assetsDir)) return;
           for (const file of fs.readdirSync(assetsDir)) {
-            if (/^ort-wasm.*\\.wasm$/i.test(file)) {
+            if (file.startsWith('ort-wasm') && file.endsWith('.wasm')) {
               fs.rmSync(path.join(assetsDir, file), {force: true});
             }
           }
