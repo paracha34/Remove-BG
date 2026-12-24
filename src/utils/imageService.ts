@@ -67,7 +67,7 @@ export function prepareModelInput(
   ctx.fillStyle = '#FFFFFF';
   ctx.fillRect(0, 0, size, size);
   ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = 'high';
+  ctx.imageSmoothingQuality = 'medium';
 
   const rect = computeLetterboxRect(bitmap.width, bitmap.height, size);
   ctx.drawImage(bitmap, rect.dx, rect.dy, rect.drawWidth, rect.drawHeight);

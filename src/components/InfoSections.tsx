@@ -1,4 +1,3 @@
-import { useEffect, useRef, useState } from 'react';
 import {
   ChevronDown,
   Image as ImageIcon,
@@ -33,21 +32,18 @@ const STEPS = [
 const BENEFITS = [
   {
     icon: UserX,
-    iconClass: 'icon-sway',
     title: 'No sign-up',
     description:
       'Start right away with no account, no email required, and no usage limits.',
   },
   {
     icon: Lock,
-    iconClass: 'icon-lock-tick',
     title: 'Private by design',
     description:
       'Processing runs locally on your device. Nothing is uploaded or stored online.',
   },
   {
     icon: ImageIcon,
-    iconClass: 'icon-image-bob',
     title: 'Transparent PNG',
     description:
       'Export crisp, full-resolution cutouts ready for slides, products, and designs.',
@@ -79,79 +75,25 @@ const FAQS = [
   },
 ];
 
-function RevealSection({
-  id,
-  ariaLabelledBy,
-  className,
-  children,
-}: {
-  id?: string;
-  ariaLabelledBy: string;
-  className: string;
-  children: React.ReactNode;
-}) {
-  const ref = useRef<HTMLElement | null>(null);
-  const [visible, setVisible] = useState(false);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-
-    if (typeof IntersectionObserver === 'undefined') {
-      setVisible(true);
-      return;
-    }
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          setVisible(true);
-          observer.disconnect();
-        }
-      },
-      { threshold: 0.1 }
-    );
-
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-
-  return (
-    <section
-      ref={ref}
-      id={id}
-      aria-labelledby={ariaLabelledBy}
-      className={`reveal-section ${visible ? 'is-visible' : ''} ${className}`}
-    >
-      {children}
-    </section>
-  );
-}
-
 export function InfoSections({
   onSelectSample,
-  loadingSampleId,
 }: {
   onSelectSample: (sample: SampleImage) => void;
-  loadingSampleId?: string | null;
 }) {
   return (
     <>
-      <QualityShowcase
-        onTrySample={onSelectSample}
-        loadingSampleId={loadingSampleId}
-      />
+      <QualityShowcase onTrySample={onSelectSample} />
 
       {/* How it works */}
-      <RevealSection
+      <section
         id="how-it-works"
-        ariaLabelledBy="how-heading"
+        aria-labelledby="how-heading"
         className="flex flex-col gap-8 md:gap-10"
       >
         <div className="flex flex-col items-start md:items-center text-left md:text-center gap-2">
           <h2
             id="how-heading"
-            className="text-[30px] md:text-[42px] leading-[1.08] tracking-[-0.03em] font-semibold text-on-background"
+            className="text-[32px] md:text-[42px] leading-[1.08] tracking-[-0.03em] font-semibold text-on-background"
           >
             How it works
           </h2>
@@ -160,18 +102,14 @@ export function InfoSections({
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6 items-stretch">
-          {STEPS.map((step, idx) => (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5 items-stretch">
+          {STEPS.map((step) => (
             <article
               key={step.number}
-              className={`stagger-item stagger-${idx + 1} card-hover-lift group bria-stage h-full rounded-[24px] p-7 flex flex-col gap-3`}
+              className="bria-card h-full rounded-[24px] p-7 flex flex-col gap-3 transition-transform duration-200 ease-out hover:-translate-y-0.5"
             >
               <div className="flex items-center gap-3">
-                <span
-                  className={`icon-step-breathe ${
-                    idx === 1 ? 'icon-step-delay-2' : idx === 2 ? 'icon-step-delay-3' : ''
-                  } px-2.5 h-7 rounded-full bg-surface-2 border border-outline text-on-surface font-mono text-[12px] leading-[16px] font-medium inline-flex items-center justify-center tabular-nums shrink-0 transition-transform duration-200 ease-out group-hover:scale-110`}
-                >
+                <span className="px-2.5 h-7 rounded-full bg-surface-2 border border-outline text-on-surface font-mono text-[12px] leading-[16px] font-medium inline-flex items-center justify-center tabular-nums shrink-0">
                   {step.number}
                 </span>
                 <h3 className="text-[19px] leading-[26px] tracking-[-0.015em] font-semibold text-on-surface">
@@ -184,18 +122,18 @@ export function InfoSections({
             </article>
           ))}
         </div>
-      </RevealSection>
+      </section>
 
       {/* Why use it */}
-      <RevealSection
+      <section
         id="about"
-        ariaLabelledBy="why-heading"
+        aria-labelledby="why-heading"
         className="flex flex-col gap-8 md:gap-10"
       >
         <div className="flex flex-col items-start md:items-center text-left md:text-center gap-2">
           <h2
             id="why-heading"
-            className="text-[30px] md:text-[42px] leading-[1.08] tracking-[-0.03em] font-semibold text-on-background"
+            className="text-[32px] md:text-[42px] leading-[1.08] tracking-[-0.03em] font-semibold text-on-background"
           >
             Built for clean cutouts
           </h2>
@@ -204,14 +142,14 @@ export function InfoSections({
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6 items-stretch">
-          {BENEFITS.map(({ icon: Icon, iconClass, title, description }, idx) => (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5 items-stretch">
+          {BENEFITS.map(({ icon: Icon, title, description }) => (
             <article
               key={title}
-              className={`stagger-item stagger-${idx + 1} card-hover-lift group bria-stage h-full rounded-[24px] p-7 flex flex-col gap-3`}
+              className="bria-card h-full rounded-[24px] p-7 flex flex-col gap-3 transition-transform duration-200 ease-out hover:-translate-y-0.5"
             >
-              <div className="w-11 h-11 rounded-full bg-primary-tint border border-outline text-accent flex items-center justify-center shrink-0 transition-transform duration-200 ease-out group-hover:scale-110 group-hover:rotate-3">
-                <Icon className={`${iconClass} w-5 h-5`} aria-hidden="true" />
+              <div className="w-11 h-11 rounded-full bg-primary-tint border border-outline text-accent flex items-center justify-center shrink-0">
+                <Icon className="w-5 h-5" aria-hidden="true" />
               </div>
               <h3 className="text-[19px] leading-[26px] tracking-[-0.015em] font-semibold text-on-surface">
                 {title}
@@ -222,17 +160,17 @@ export function InfoSections({
             </article>
           ))}
         </div>
-      </RevealSection>
+      </section>
 
       {/* Privacy + Supported formats */}
-      <RevealSection
+      <section
         id="privacy"
-        ariaLabelledBy="privacy-heading"
-        className="grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-6 items-stretch"
+        aria-labelledby="privacy-heading"
+        className="grid grid-cols-1 md:grid-cols-12 gap-5 items-stretch"
       >
-        <article className="stagger-item stagger-1 card-hover-lift bria-stage md:col-span-7 h-full rounded-[24px] p-7 flex flex-col md:flex-row items-start gap-4">
-          <div className="animate-shield-glow w-11 h-11 rounded-full bg-primary-tint border border-outline text-accent flex items-center justify-center shrink-0">
-            <ShieldCheck className="icon-shield-breathe w-5 h-5" aria-hidden="true" />
+        <article className="bria-card md:col-span-7 h-full rounded-[24px] p-7 flex flex-col md:flex-row items-start gap-4">
+          <div className="w-11 h-11 rounded-full bg-primary-tint border border-outline text-accent flex items-center justify-center shrink-0">
+            <ShieldCheck className="w-5 h-5" aria-hidden="true" />
           </div>
           <div className="flex flex-col gap-1.5">
             <h2
@@ -244,58 +182,58 @@ export function InfoSections({
             <p className="text-[15px] leading-[23px] text-on-surface-variant text-pretty">
               Background Remover runs an on-device AI model directly inside your
               browser. Your photos are never sent to a remote server, logged, or
-              shared. When the model downloads for the first time, the model
-              host (Hugging Face) can see your IP address; only the model file
-              is cached, never your images.
+              shared. When the model downloads for the first time, the model host
+              (Hugging Face) can see your IP address; only the model file is
+              cached, never your images.
             </p>
           </div>
         </article>
 
-        <article className="stagger-item stagger-2 card-hover-lift bria-stage md:col-span-5 h-full rounded-[24px] p-7 flex flex-col justify-center gap-4">
+        <article className="bria-card md:col-span-5 h-full rounded-[24px] p-7 flex flex-col justify-center gap-4">
           <h2 className="text-[19px] leading-[26px] tracking-[-0.015em] font-semibold text-on-surface">
             Supported formats
           </h2>
           <div className="flex flex-wrap items-center gap-2">
-            {FORMATS.map((format, idx) => (
+            {FORMATS.map((format) => (
               <span
                 key={format}
-                className={`stagger-item stagger-${idx + 1} px-4 py-1.5 rounded-full bg-surface border border-outline font-mono text-[13px] leading-[18px] font-medium text-on-surface hover:-translate-y-0.5 hover:bg-primary-tint hover:border-accent/45`}
+                className="px-4 py-1.5 rounded-full bg-surface-2 border border-outline font-mono text-[13px] leading-[18px] font-medium text-on-surface"
               >
                 {format}
               </span>
             ))}
           </div>
         </article>
-      </RevealSection>
+      </section>
 
       {/* FAQ */}
-      <RevealSection
-        ariaLabelledBy="faq-heading"
+      <section
+        aria-labelledby="faq-heading"
         className="flex flex-col md:items-center gap-8"
       >
         <h2
           id="faq-heading"
-          className="text-[30px] md:text-[42px] leading-[1.08] tracking-[-0.03em] font-semibold text-on-background md:text-center"
+          className="text-[32px] md:text-[42px] leading-[1.08] tracking-[-0.03em] font-semibold text-on-background md:text-center"
         >
           Frequently asked questions
         </h2>
 
         <div className="w-full max-w-3xl flex flex-col gap-3">
-          {FAQS.map((item, idx) => (
+          {FAQS.map((item) => (
             <details
               key={item.question}
-              className={`stagger-item stagger-${idx + 1} bria-stage rounded-[20px] overflow-hidden`}
+              className="bria-card rounded-[20px] overflow-hidden"
             >
-              <summary className="group flex items-center justify-between gap-4 px-5 md:px-6 py-4 md:py-5 cursor-pointer select-none transition-colors duration-150 hover:bg-surface-2/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent">
-                <span className="text-[16.5px] leading-[24px] tracking-[-0.01em] font-semibold text-on-surface">
+              <summary className="group flex items-center justify-between gap-4 px-6 py-5 cursor-pointer select-none transition-all duration-200 hover:bg-surface-2/70 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent">
+                <span className="text-[16.5px] leading-[24px] tracking-[-0.01em] font-semibold text-on-surface transition-transform duration-200 group-hover:translate-x-0.5">
                   {item.question}
                 </span>
                 <ChevronDown
-                  className="accordion-chevron icon-chevron-nudge w-5 h-5 text-muted shrink-0 transition-transform duration-200 ease-[cubic-bezier(0.2,0,0,1)]"
+                  className="accordion-chevron w-5 h-5 text-muted shrink-0 transition-all duration-200 group-hover:text-accent"
                   aria-hidden="true"
                 />
               </summary>
-              <div className="accordion-body px-5 md:px-6 pb-5 pt-2 border-t border-outline">
+              <div className="px-6 pb-5 pt-2 border-t border-outline">
                 <p className="text-[15px] leading-[23px] text-on-surface-variant text-pretty">
                   {item.answer}
                 </p>
@@ -303,7 +241,7 @@ export function InfoSections({
             </details>
           ))}
         </div>
-      </RevealSection>
+      </section>
     </>
   );
 }

@@ -21,14 +21,19 @@ export interface AppState {
   errorSource?: 'upload' | 'selected';
 }
 
-export type WorkerRequest = {
-  type: 'process';
-  imageData: Float32Array;
-  size: number;
-};
+export type WorkerRequest =
+  | { type: 'preload'; onlyIfCached?: boolean }
+  | { type: 'process'; runId: number; imageData: Float32Array; size: number };
 
 export type WorkerResponse =
-  | { type: 'status'; status: 'loadingModel' | 'processing' }
-  | { type: 'progress'; percent: number }
-  | { type: 'result'; mask: Uint8ClampedArray; width: number; height: number }
-  | { type: 'error'; code: ErrorCode };
+  | { type: 'status'; runId?: number; status: 'loadingModel' | 'processing' }
+  | { type: 'progress'; runId?: number; percent: number }
+  | { type: 'ready' }
+  | {
+      type: 'result';
+      runId: number;
+      mask: Uint8ClampedArray;
+      width: number;
+      height: number;
+    }
+  | { type: 'error'; runId?: number; code: ErrorCode };

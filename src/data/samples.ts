@@ -74,6 +74,7 @@ export async function loadSampleAsFile(sample: SampleImage): Promise<File> {
     throw new Error('Could not load sample image');
   }
   const blob = await response.blob();
-  const type = blob.type && blob.type.startsWith('image/') ? blob.type : 'image/jpeg';
+  const type =
+    blob.type && blob.type.startsWith('image/') ? blob.type : 'image/jpeg';
   return new File([blob], sample.fileName, { type });
 }

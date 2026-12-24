@@ -151,65 +151,82 @@ export function removeSmallIslandsInPlace(
   const total = width * height;
   if (width < 3 || height < 3 || mask.length < total) return mask;
 
-  const visited = new Uint8Array(total);
+  // Label array stores component id (1-based) so we never allocate per-component index arrays
+  const labels = new Int32Array(total);
   const queue = new Int32Array(total);
-  const components: { indices: Int32Array; area: number }[] = [];
+  const areas: number[] = [0]; // index 0 unused
+  let nextLabel = 1;
   let maxArea = 0;
 
-  for (let i = 0; i < total; i++) {
-    if (visited[i] || mask[i] < 100) continue;
-    let head = 0;
-    let tail = 0;
-    queue[tail++] = i;
-    visited[i] = 1;
+  for (let y0 = 0; y0 < height; y0++) {
+    const rowOffset = y0 * width;
+    for (let x0 = 0; x0 < width; x0++) {
+      const start = rowOffset + x0;
+      if (labels[start] !== 0 || mask[start] < 100) continue;
 
-    while (head < tail) {
-      const curr = queue[head++];
-      const x = curr % width;
-      const y = (curr - x) / width;
+      const label = nextLabel++;
+      let head = 0;
+      let tail = 0;
+      queue[tail++] = start;
+      labels[start] = label;
 
-      if (x > 0) {
-        const n = curr - 1;
-        if (!visited[n] && mask[n] >= 100) {
-          visited[n] = 1;
-          queue[tail++] = n;
+      while (head < tail) {
+        const curr = queue[head++];
+        const x = curr % width;
+        const y = (curr - x) / width;
+
+        if (x > 0) {
+          const n = curr - 1;
+          if (labels[n] === 0 && mask[n] >= 100) {
+            labels[n] = label;
+            queue[tail++] = n;
+          }
+        }
+        if (x + 1 < width) {
+          const n = curr + 1;
+          if (labels[n] === 0 && mask[n] >= 100) {
+            labels[n] = label;
+            queue[tail++] = n;
+          }
+        }
+        if (y > 0) {
+          const n = curr - width;
+          if (labels[n] === 0 && mask[n] >= 100) {
+            labels[n] = label;
+            queue[tail++] = n;
+          }
+        }
+        if (y + 1 < height) {
+          const n = curr + width;
+          if (labels[n] === 0 && mask[n] >= 100) {
+            labels[n] = label;
+            queue[tail++] = n;
+          }
         }
       }
-      if (x + 1 < width) {
-        const n = curr + 1;
-        if (!visited[n] && mask[n] >= 100) {
-          visited[n] = 1;
-          queue[tail++] = n;
-        }
-      }
-      if (y > 0) {
-        const n = curr - width;
-        if (!visited[n] && mask[n] >= 100) {
-          visited[n] = 1;
-          queue[tail++] = n;
-        }
-      }
-      if (y + 1 < height) {
-        const n = curr + width;
-        if (!visited[n] && mask[n] >= 100) {
-          visited[n] = 1;
-          queue[tail++] = n;
-        }
-      }
+
+      areas.push(tail);
+      if (tail > maxArea) maxArea = tail;
     }
-
-    if (tail > maxArea) maxArea = tail;
-    components.push({ indices: queue.slice(0, tail), area: tail });
   }
 
-  if (components.length <= 1) return mask;
+  if (nextLabel <= 2) return mask;
 
   const threshold = Math.max(minAreaFloor, Math.round(maxArea * minAreaFraction));
-  for (const comp of components) {
-    if (comp.area < threshold) {
-      for (let k = 0; k < comp.indices.length; k++) {
-        mask[comp.indices[k]] = 0;
-      }
+  const drop = new Uint8Array(nextLabel);
+  let hasDrop = false;
+  for (let label = 1; label < nextLabel; label++) {
+    if (areas[label] < threshold) {
+      drop[label] = 1;
+      hasDrop = true;
+    }
+  }
+  if (!hasDrop) return mask;
+
+  for (let i = 0; i < total; i++) {
+    const label = labels[i];
+    if (label !== 0 && drop[label]) {
+      mask[i] = 0;
     }
   }
   return mask;
@@ -217,7 +234,7 @@ export function removeSmallIslandsInPlace(
 
 /**
  * Bilinearly resize a single-channel alpha mask (Uint8ClampedArray) from
- * (srcW x srcH) to (dstW x dstH).
+ * (srcW x srcH) to (dstW x dstH) using precomputed column lookup tables.
  */
 export function resizeMaskBilinear(
   src: Uint8ClampedArray,
@@ -232,24 +249,37 @@ export function resizeMaskBilinear(
   const scaleX = srcW > 1 && dstW > 1 ? (srcW - 1) / (dstW - 1) : 0;
   const scaleY = srcH > 1 && dstH > 1 ? (srcH - 1) / (dstH - 1) : 0;
 
+  // Precompute horizontal interpolation tables once instead of per pixel
+  const x0Table = new Int32Array(dstW);
+  const x1Table = new Int32Array(dstW);
+  const dxTable = new Float32Array(dstW);
+  for (let x = 0; x < dstW; x++) {
+    const sx = x * scaleX;
+    const x0 = sx | 0;
+    x0Table[x] = x0;
+    x1Table[x] = x0 + 1 < srcW ? x0 + 1 : srcW - 1;
+    dxTable[x] = sx - x0;
+  }
+
   for (let y = 0; y < dstH; y++) {
     const sy = y * scaleY;
-    const y0 = Math.floor(sy);
-    const y1 = Math.min(srcH - 1, y0 + 1);
+    const y0 = sy | 0;
+    const y1 = y0 + 1 < srcH ? y0 + 1 : srcH - 1;
     const dy = sy - y0;
+    const invDy = 1 - dy;
     const row0 = y0 * srcW;
     const row1 = y1 * srcW;
     const dstRow = y * dstW;
 
     for (let x = 0; x < dstW; x++) {
-      const sx = x * scaleX;
-      const x0 = Math.floor(sx);
-      const x1 = Math.min(srcW - 1, x0 + 1);
-      const dx = sx - x0;
+      const x0 = x0Table[x];
+      const x1 = x1Table[x];
+      const dx = dxTable[x];
+      const invDx = 1 - dx;
 
-      const top = src[row0 + x0] * (1 - dx) + src[row0 + x1] * dx;
-      const bottom = src[row1 + x0] * (1 - dx) + src[row1 + x1] * dx;
-      dst[dstRow + x] = Math.round(top * (1 - dy) + bottom * dy);
+      const top = src[row0 + x0] * invDx + src[row0 + x1] * dx;
+      const bottom = src[row1 + x0] * invDx + src[row1 + x1] * dx;
+      dst[dstRow + x] = (top * invDy + bottom * dy + 0.5) | 0;
     }
   }
 
@@ -295,18 +325,21 @@ export function refineAlphaMaskInPlace(
   const removeSpecks = options.removeSpecks ?? true;
   const span = Math.max(1, high - low);
 
-  for (let i = 0; i < mask.length; i++) {
-    const v = mask[i];
+  // Precompute 256-entry smoothstep LUT for instant mapping
+  const lut = new Uint8Array(256);
+  for (let v = 0; v < 256; v++) {
     if (v <= low) {
-      mask[i] = 0;
+      lut[v] = 0;
     } else if (v >= high) {
-      mask[i] = 255;
+      lut[v] = 255;
     } else {
       const t = (v - low) / span;
-      // Cubic smoothstep keeps edges crisp while avoiding jagged stair-stepping
-      const smooth = t * t * (3 - 2 * t);
-      mask[i] = Math.round(smooth * 255);
+      lut[v] = Math.round(t * t * (3 - 2 * t) * 255);
     }
+  }
+
+  for (let i = 0; i < mask.length; i++) {
+    mask[i] = lut[mask[i]];
   }
 
   if (removeSpecks && width >= 3 && height >= 3) {
@@ -319,15 +352,16 @@ export function refineAlphaMaskInPlace(
         if (a === 0 || a >= 180) continue;
 
         let strongNeighbors = 0;
-        for (let dy = -1; dy <= 1; dy++) {
-          const nRow = (y + dy) * width;
-          for (let dx = -1; dx <= 1; dx++) {
-            if (dx === 0 && dy === 0) continue;
-            if (copy[nRow + x + dx] >= 60) {
-              strongNeighbors += 1;
-            }
-          }
-        }
+        const top = idx - width;
+        const bot = idx + width;
+        if (copy[top - 1] >= 60) strongNeighbors += 1;
+        if (copy[top] >= 60) strongNeighbors += 1;
+        if (strongNeighbors < 2 && copy[top + 1] >= 60) strongNeighbors += 1;
+        if (strongNeighbors < 2 && copy[idx - 1] >= 60) strongNeighbors += 1;
+        if (strongNeighbors < 2 && copy[idx + 1] >= 60) strongNeighbors += 1;
+        if (strongNeighbors < 2 && copy[bot - 1] >= 60) strongNeighbors += 1;
+        if (strongNeighbors < 2 && copy[bot] >= 60) strongNeighbors += 1;
+        if (strongNeighbors < 2 && copy[bot + 1] >= 60) strongNeighbors += 1;
 
         if (strongNeighbors < 2) {
           mask[idx] = 0;
@@ -344,6 +378,9 @@ export function refineAlphaMaskInPlace(
  * pixels so no background ghosting bleeds through, and gently decontaminate
  * semi-transparent border pixels toward nearby solid foreground colors to
  * suppress light/dark edge halos.
+ *
+ * Pass 2 only mutates pixels with (0 < a < 235) and only reads solid pixels
+ * (a >= 235), so no full-frame RGBA clone is required.
  */
 export function applyCleanCutoutInPlace(
   rgba: Uint8ClampedArray,
@@ -352,9 +389,10 @@ export function applyCleanCutoutInPlace(
   height: number
 ): Uint8ClampedArray {
   const pixelCount = Math.min(mask.length, Math.floor(rgba.length / 4));
+  const inv255 = 1 / 255;
   for (let i = 0; i < pixelCount; i++) {
     const base = i * 4;
-    const combined = Math.round((rgba[base + 3] * mask[i]) / 255);
+    const combined = (rgba[base + 3] * mask[i] * inv255 + 0.5) | 0;
     rgba[base + 3] = combined;
     if (combined === 0) {
       rgba[base] = 0;
@@ -364,13 +402,12 @@ export function applyCleanCutoutInPlace(
   }
 
   if (width >= 3 && height >= 3) {
-    const src = new Uint8ClampedArray(rgba);
+    const rowStride = width * 4;
     for (let y = 1; y < height - 1; y++) {
-      const row = y * width;
+      const row = y * rowStride;
       for (let x = 1; x < width - 1; x++) {
-        const idx = row + x;
-        const base = idx * 4;
-        const a = src[base + 3];
+        const base = row + x * 4;
+        const a = rgba[base + 3];
         if (a === 0 || a >= 235) continue;
 
         let rSum = 0;
@@ -379,25 +416,27 @@ export function applyCleanCutoutInPlace(
         let count = 0;
 
         for (let dy = -1; dy <= 1; dy++) {
-          const nRow = (y + dy) * width;
+          const nRow = base + dy * rowStride;
           for (let dx = -1; dx <= 1; dx++) {
             if (dx === 0 && dy === 0) continue;
-            const nBase = (nRow + x + dx) * 4;
-            if (src[nBase + 3] >= 235) {
-              rSum += src[nBase];
-              gSum += src[nBase + 1];
-              bSum += src[nBase + 2];
+            const nBase = nRow + dx * 4;
+            if (rgba[nBase + 3] >= 235) {
+              rSum += rgba[nBase];
+              gSum += rgba[nBase + 1];
+              bSum += rgba[nBase + 2];
               count += 1;
             }
           }
         }
 
         if (count > 0) {
-          const blend = 1 - a / 255;
+          const blend = 1 - a * inv255;
           const weight = Math.min(0.7, blend * 0.85);
-          rgba[base] = Math.round(src[base] * (1 - weight) + (rSum / count) * weight);
-          rgba[base + 1] = Math.round(src[base + 1] * (1 - weight) + (gSum / count) * weight);
-          rgba[base + 2] = Math.round(src[base + 2] * (1 - weight) + (bSum / count) * weight);
+          const invWeight = 1 - weight;
+          const invCount = weight / count;
+          rgba[base] = (rgba[base] * invWeight + rSum * invCount + 0.5) | 0;
+          rgba[base + 1] = (rgba[base + 1] * invWeight + gSum * invCount + 0.5) | 0;
+          rgba[base + 2] = (rgba[base + 2] * invWeight + bSum * invCount + 0.5) | 0;
         }
       }
     }
@@ -416,11 +455,14 @@ export function rgbaToNormalizedCHW(
 ): Float32Array {
   const planeSize = size * size;
   const chw = new Float32Array(3 * planeSize);
+  const plane1 = planeSize;
+  const plane2 = planeSize * 2;
+  const inv255 = 1 / 255;
   for (let i = 0; i < planeSize; i++) {
     const base = i * 4;
-    chw[i] = rgba[base] / 255 - 0.5;
-    chw[planeSize + i] = rgba[base + 1] / 255 - 0.5;
-    chw[2 * planeSize + i] = rgba[base + 2] / 255 - 0.5;
+    chw[i] = rgba[base] * inv255 - 0.5;
+    chw[plane1 + i] = rgba[base + 1] * inv255 - 0.5;
+    chw[plane2 + i] = rgba[base + 2] * inv255 - 0.5;
   }
   return chw;
 }

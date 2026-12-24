@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AnimatedBackground } from './components/AnimatedBackground';
 import { Header } from './components/Header';
 import { UploadCard } from './components/UploadCard';
 import { ErrorCard } from './components/ErrorCard';
@@ -44,6 +43,7 @@ export default function App() {
     getInitialTheme() === 'light' ? 4 : 3
   );
   const [isHeroHovered, setIsHeroHovered] = useState(false);
+
   const uploadInputRef = useRef<HTMLInputElement | null>(null);
   const workerRef = useRef<Worker | null>(null);
   const bitmapRef = useRef<ImageBitmap | null>(null);
@@ -51,6 +51,7 @@ export default function App() {
   const resultUrlRef = useRef<string | null>(null);
   const activeRunIdRef = useRef(0);
   const pendingScrollRef = useRef<string | null>(null);
+  const modelReadyRef = useRef(false);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -91,14 +92,143 @@ export default function App() {
       workerRef.current.terminate();
       workerRef.current = null;
     }
+    modelReadyRef.current = false;
   }, []);
 
-  // Expose state on body for accessibility/verification without debug UI
+  const failActiveRun = useCallback(
+    (code: ErrorCode, targetRunId?: number) => {
+      if (targetRunId !== undefined && targetRunId !== activeRunIdRef.current) {
+        return;
+      }
+      terminateWorker();
+      setState((prev) => {
+        if (prev.status !== 'loadingModel' && prev.status !== 'processing') {
+          return prev;
+        }
+        return {
+          ...prev,
+          status: 'selected',
+          modelProgress: undefined,
+          error: code,
+          errorSource: 'selected',
+        };
+      });
+    },
+    [terminateWorker]
+  );
+
+  const ensureWorker = useCallback((): Worker | null => {
+    if (workerRef.current) return workerRef.current;
+    try {
+      const worker = createInferenceWorker();
+      worker.onmessage = async (event: MessageEvent<WorkerResponse>) => {
+        const msg = event.data;
+        if (!msg) return;
+        if (msg.type === 'ready') {
+          modelReadyRef.current = true;
+          return;
+        }
+
+        // Ignore stale updates from cancelled or superseded runs while keeping worker warm
+        if (msg.runId !== undefined && msg.runId !== activeRunIdRef.current) {
+          return;
+        }
+
+        if (msg.type === 'status') {
+          setState((prev) => {
+            if (prev.status !== 'loadingModel' && prev.status !== 'processing') {
+              return prev;
+            }
+            return {
+              ...prev,
+              status: msg.status,
+              modelProgress:
+                msg.status === 'processing' ? undefined : prev.modelProgress,
+            };
+          });
+          return;
+        }
+
+        if (msg.type === 'progress') {
+          setState((prev) => {
+            if (prev.status !== 'loadingModel') return prev;
+            return {
+              ...prev,
+              status: 'loadingModel',
+              modelProgress: msg.percent,
+            };
+          });
+          return;
+        }
+
+        if (msg.type === 'error') {
+          failActiveRun(msg.code, msg.runId);
+          return;
+        }
+
+        if (msg.type === 'result') {
+          const resultRunId = msg.runId;
+          const currentBitmap = bitmapRef.current;
+          if (!currentBitmap) {
+            failActiveRun('decode', resultRunId);
+            return;
+          }
+          try {
+            const blob = await exportTransparentPng(
+              currentBitmap,
+              msg.mask,
+              msg.width,
+              msg.height
+            );
+            if (resultRunId !== activeRunIdRef.current) return;
+
+            releaseResultUrl();
+            const url = URL.createObjectURL(blob);
+            resultUrlRef.current = url;
+
+            setState((prev) => ({
+              ...prev,
+              status: 'done',
+              modelProgress: undefined,
+              resultBlob: blob,
+              resultUrl: url,
+              error: undefined,
+            }));
+          } catch {
+            failActiveRun('memory', resultRunId);
+          }
+        }
+      };
+
+      worker.onerror = () => {
+        failActiveRun('model');
+      };
+
+      workerRef.current = worker;
+      return worker;
+    } catch {
+      return null;
+    }
+  }, [failActiveRun, releaseResultUrl]);
+
+  const preloadModel = useCallback(
+    (onlyIfCached: boolean = false) => {
+      const worker = ensureWorker();
+      if (!worker) return;
+      worker.postMessage({ type: 'preload', onlyIfCached });
+    },
+    [ensureWorker]
+  );
+
+  // If the user already has the model cached from an earlier visit, warm it silently (zero network traffic)
+  useEffect(() => {
+    preloadModel(true);
+  }, [preloadModel]);
+
   useEffect(() => {
     document.body.dataset.state = state.status;
   }, [state.status]);
 
-  // Cleanup all memory and worker on unmount
   useEffect(() => {
     return () => {
       activeRunIdRef.current += 1;
@@ -107,7 +237,6 @@ export default function App() {
     };
   }, [releaseImageResources, terminateWorker]);
 
-  // Scroll to section after returning to Home view from a workspace state
   useEffect(() => {
     if (
       pendingScrollRef.current &&
@@ -116,18 +245,15 @@ export default function App() {
       const targetId = pendingScrollRef.current;
       pendingScrollRef.current = null;
       window.requestAnimationFrame(() => {
-        const el = document.getElementById(targetId);
-        if (el) {
-          el.scrollIntoView({ behavior: 'smooth' });
-        }
+        document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth' });
       });
     }
   }, [state.status]);
 
   const handleFileSelected = useCallback(
     async (file: File) => {
+      // Cancel any in-flight run without tearing down the warm AI model session
       activeRunIdRef.current += 1;
-      terminateWorker();
 
       const validationError = validateImageFile(file);
       if (validationError) {
@@ -156,6 +282,9 @@ export default function App() {
       originalUrlRef.current = nextUrl;
       bitmapRef.current = decoded.data.bitmap;
 
+      // Start warming/downloading the AI model in parallel while the user previews their image
+      preloadModel(false);
+
       setState({
         status: 'selected',
         file,
@@ -166,7 +295,7 @@ export default function App() {
 
       window.scrollTo({ top: 0, behavior: 'smooth' });
     },
-    [releaseImageResources, terminateWorker]
+    [preloadModel, releaseImageResources]
   );
 
   // Support Ctrl+V / Cmd+V image paste matching remove-bg.bria.ai
@@ -211,30 +340,26 @@ export default function App() {
   );
 
   const handleReset = useCallback(() => {
+    // Keep the loaded AI session warm for instant repeat runs
     activeRunIdRef.current += 1;
-    terminateWorker();
     releaseImageResources();
     setState({ status: 'idle' });
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, [releaseImageResources, terminateWorker]);
+  }, [releaseImageResources]);
 
   const handleTryAnotherFromUploadError = useCallback(() => {
     setState({ status: 'idle' });
-    window.requestAnimationFrame(() => {
-      uploadInputRef.current?.click();
-    });
+    window.requestAnimationFrame(() => uploadInputRef.current?.click());
   }, []);
 
   const handleTryAnotherFromSelectedError = useCallback(() => {
     handleReset();
-    window.requestAnimationFrame(() => {
-      uploadInputRef.current?.click();
-    });
+    window.requestAnimationFrame(() => uploadInputRef.current?.click());
   }, [handleReset]);
 
   const handleCancelProcessing = useCallback(() => {
+    // Discard the active run result without destroying the warm model session
     activeRunIdRef.current += 1;
-    terminateWorker();
     setState((prev) => ({
       status: 'selected',
       file: prev.file,
@@ -242,7 +367,7 @@ export default function App() {
       originalWidth: prev.originalWidth,
       originalHeight: prev.originalHeight,
     }));
-  }, [terminateWorker]);
+  }, []);
 
   const handleRemoveBackground = useCallback(() => {
     const bitmap = bitmapRef.current;
@@ -256,7 +381,7 @@ export default function App() {
 
     setState((prev) => ({
       ...prev,
-      status: 'loadingModel',
+      status: modelReadyRef.current ? 'processing' : 'loadingModel',
       modelProgress: undefined,
       error: undefined,
       errorSource: undefined,
@@ -276,109 +401,28 @@ export default function App() {
       return;
     }
 
-    if (!workerRef.current) {
-      try {
-        workerRef.current = createInferenceWorker();
-      } catch {
-        setState((prev) => ({
-          ...prev,
-          status: 'selected',
-          modelProgress: undefined,
-          error: 'model',
-          errorSource: 'selected',
-        }));
-        return;
-      }
-    }
-
-    const worker = workerRef.current;
-
-    const failWithCode = (code: ErrorCode) => {
-      if (runId !== activeRunIdRef.current) return;
-      terminateWorker();
+    const worker = ensureWorker();
+    if (!worker) {
       setState((prev) => ({
         ...prev,
         status: 'selected',
         modelProgress: undefined,
-        error: code,
+        error: 'model',
         errorSource: 'selected',
       }));
-    };
-
-    worker.onmessage = async (event: MessageEvent<WorkerResponse>) => {
-      if (runId !== activeRunIdRef.current) return;
-      const msg = event.data;
-
-      if (msg.type === 'status') {
-        setState((prev) => ({
-          ...prev,
-          status: msg.status,
-          modelProgress:
-            msg.status === 'processing' ? undefined : prev.modelProgress,
-        }));
-        return;
-      }
-
-      if (msg.type === 'progress') {
-        setState((prev) => ({
-          ...prev,
-          status: 'loadingModel',
-          modelProgress: msg.percent,
-        }));
-        return;
-      }
-
-      if (msg.type === 'error') {
-        failWithCode(msg.code);
-        return;
-      }
-
-      if (msg.type === 'result') {
-        const currentBitmap = bitmapRef.current;
-        if (!currentBitmap) {
-          failWithCode('decode');
-          return;
-        }
-        try {
-          const blob = await exportTransparentPng(
-            currentBitmap,
-            msg.mask,
-            msg.width,
-            msg.height
-          );
-          if (runId !== activeRunIdRef.current) return;
-
-          releaseResultUrl();
-          const url = URL.createObjectURL(blob);
-          resultUrlRef.current = url;
-
-          setState((prev) => ({
-            ...prev,
-            status: 'done',
-            modelProgress: undefined,
-            resultBlob: blob,
-            resultUrl: url,
-            error: undefined,
-          }));
-        } catch {
-          failWithCode('memory');
-        }
-      }
-    };
-
-    worker.onerror = () => {
-      failWithCode('model');
-    };
+      return;
+    }
 
     worker.postMessage(
       {
         type: 'process',
+        runId,
         imageData: inputData,
         size: MODEL_INPUT_SIZE,
       },
       [inputData.buffer]
     );
-  }, [handleReset, releaseResultUrl, state.file, state.originalUrl, terminateWorker]);
+  }, [ensureWorker, handleReset, releaseResultUrl, state.file, state.originalUrl]);
 
   const handleNavigate = useCallback(
     (sectionId: string) => {
@@ -392,8 +436,7 @@ export default function App() {
       }
 
       if (isHomeVisible) {
-        const target = document.getElementById(sectionId);
-        target?.scrollIntoView({ behavior: 'smooth' });
+        document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth' });
         return;
       }
 
@@ -420,10 +463,9 @@ export default function App() {
     state.resultUrl &&
     state.resultBlob;
 
-  const activeHeroSample =
-    SAMPLE_IMAGES[heroSampleIdx] ?? SAMPLE_IMAGES[0];
+  const activeHeroSample = SAMPLE_IMAGES[heroSampleIdx] ?? SAMPLE_IMAGES[0];
 
-  // Auto-cycle hero demo showcase through all 5 sample images synced to the 5.2s wipe loop
+  // Auto-cycle hero demo showcase through all 5 images every 5.2s
   useEffect(() => {
     if (!isHomeView || isHeroHovered) return;
     const prefersReduced =
@@ -438,8 +480,7 @@ export default function App() {
   }, [isHomeView, isHeroHovered, heroSampleIdx]);
 
   return (
-    <div className="relative min-h-screen flex flex-col bg-transparent text-on-background">
-      <AnimatedBackground />
+    <div className="bria-canvas min-h-screen flex flex-col text-on-background">
       <Header
         onNavigate={handleNavigate}
         theme={theme}
@@ -453,20 +494,20 @@ export default function App() {
         }`}
       >
         {isHomeView && (
-          <div className="container-max w-full mx-auto px-6 pt-10 pb-16 md:pt-14 md:pb-24 flex flex-col gap-20 md:gap-28">
-            {/* Signature split studio hero layout */}
+          <div className="container-max w-full mx-auto px-6 pt-10 pb-16 md:pt-16 md:pb-24 flex flex-col gap-24 md:gap-28">
+            {/* Exact live remove-bg.bria.ai split studio hero */}
             <section
               aria-labelledby="hero-heading"
               className="grid grid-cols-1 lg:grid-cols-12 items-center gap-10 lg:gap-12"
             >
-              {/* Left column: Bria showcase image + stark DM Sans display heading */}
+              {/* Left column: floating demo showcase + Free pill + giant DM Sans H1 */}
               <div className="lg:col-span-6 flex flex-col items-start text-left gap-5">
                 <div
                   className="order-last lg:order-first relative w-full max-w-[320px] sm:max-w-[340px] flex flex-col items-center gap-3"
                   onMouseEnter={() => setIsHeroHovered(true)}
                   onMouseLeave={() => setIsHeroHovered(false)}
                 >
-                  <div className="bria-stage w-full rounded-[24px] p-2 transition-transform duration-300 ease-out hover:-translate-y-1">
+                  <div className="bria-card w-full rounded-[24px] p-2 transition-transform duration-200 hover:-translate-y-0.5">
                     <div
                       key={activeHeroSample.id}
                       className="showcase-fade-in w-full rounded-[18px] overflow-hidden"
@@ -500,10 +541,10 @@ export default function App() {
                           aria-label={`Show ${sample.category} demo image`}
                           title={sample.category}
                           onClick={() => setHeroSampleIdx(idx)}
-                          className={`h-2 rounded-full transition-all duration-300 ease-out cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ${
+                          className={`btn-dot-animated h-2 rounded-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ${
                             isActive
                               ? 'w-7 bg-gradient-to-r from-[#5300C9] via-[#A855D8] to-[#EE9CC0]'
-                              : 'w-2 bg-outline-strong/60 hover:bg-on-surface-variant'
+                              : 'w-2 bg-outline-strong/60 hover:bg-accent/70'
                           }`}
                         />
                       );
@@ -511,22 +552,22 @@ export default function App() {
                   </div>
                 </div>
 
-                <div className="animate-rise-in animate-delay-1 flex flex-col items-start gap-3">
-                  <div className="inline-flex items-center gap-2 text-[13.5px] leading-[20px] text-on-surface-variant">
+                <div className="animate-rise-in flex flex-col items-start gap-3">
+                  <div className="inline-flex items-center gap-2 text-[14px] leading-[20px] text-on-surface-variant">
                     <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-btn-bg text-btn-fg font-mono text-[11px] font-semibold">
                       Free
                     </span>
-                    <span>private browser-based background remover</span>
+                    <span>browser-based background remover</span>
                   </div>
 
                   <h1
                     id="hero-heading"
-                    className="bria-h1 pb-1 text-[42px] leading-[1.06] tracking-[-0.04em] sm:text-[56px] lg:text-[72px] font-semibold text-balance"
+                    className="pb-1 text-[44px] leading-[1.03] tracking-[-0.04em] sm:text-[58px] lg:text-[74px] font-semibold text-on-background text-balance"
                   >
                     Remove image backgrounds
                   </h1>
 
-                  <p className="text-[20px] md:text-[25px] leading-[1.25] tracking-[-0.015em] font-medium text-on-surface text-pretty">
+                  <p className="text-[20px] md:text-[24px] leading-[1.25] tracking-[-0.015em] font-medium text-on-surface text-pretty">
                     The cleanest cutout, from any image.
                   </p>
                   <p className="text-[15px] leading-[22px] text-on-surface-variant text-pretty max-w-md">
@@ -535,11 +576,12 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Right column: Signature Bria studio upload card with samples */}
-              <div className="animate-rise-in animate-delay-2 lg:col-span-6 w-full flex flex-col items-center lg:items-end gap-4">
+              {/* Right column: Bria segmented tab + rounded studio upload card */}
+              <div className="animate-rise-in animate-delay-1 lg:col-span-6 w-full flex flex-col items-center lg:items-end gap-4">
                 <UploadCard
                   onFileSelected={handleFileSelected}
                   onSelectSample={handleSelectSample}
+                  onBrowseIntent={() => preloadModel(false)}
                   loadingSampleId={loadingSampleId}
                   inputRef={uploadInputRef}
                 />
@@ -553,10 +595,7 @@ export default function App() {
               </div>
             </section>
 
-            <InfoSections
-              onSelectSample={handleSelectSample}
-              loadingSampleId={loadingSampleId}
-            />
+            <InfoSections onSelectSample={handleSelectSample} />
           </div>
         )}
 

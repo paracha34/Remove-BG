@@ -4,13 +4,9 @@ interface BeforeAfterLoopProps {
   alt: string;
   className?: string;
   objectFitClass?: string;
-  /** Optional animation delay in seconds to stagger multiple loops (e.g. thumbnails) */
   delaySec?: number;
-  /** Show compact animated Before / No background status label */
   showPhaseLabel?: boolean;
-  /** Keep wipe subtle and compact for small sample thumbnails */
   variant?: 'full' | 'thumb';
-  /** Optional label prefix such as "Products sample" */
   badgeLabel?: string;
 }
 
@@ -26,7 +22,9 @@ export function BeforeAfterLoop({
   badgeLabel,
 }: BeforeAfterLoopProps) {
   const delayStyle =
-    delaySec > 0 ? ({ '--ba-delay': `${delaySec}s` } as React.CSSProperties) : undefined;
+    delaySec > 0
+      ? ({ '--ba-delay': `${delaySec}s` } as React.CSSProperties)
+      : undefined;
 
   return (
     <div
@@ -35,15 +33,15 @@ export function BeforeAfterLoop({
         variant === 'thumb' ? 'ba-loop-thumb' : ''
       } ${className}`}
     >
-      {/* After layer: pixel-exact transparent cutout sitting on crisp checkerboard */}
+      {/* After layer: real transparent PNG cutout on checkerboard */}
       <img
         src={afterSrc}
         alt={alt}
         draggable={false}
-        className={`ba-after-img w-full h-full ${objectFitClass} select-none pointer-events-none`}
+        className={`w-full h-full ${objectFitClass} select-none pointer-events-none`}
       />
 
-      {/* Before layer: original photo WITH background, wiped smoothly away & back */}
+      {/* Before layer: original photo WITH background, smoothly wiped away */}
       <div
         aria-hidden="true"
         className="ba-before-clip absolute inset-0 overflow-hidden pointer-events-none"
@@ -56,26 +54,26 @@ export function BeforeAfterLoop({
         />
       </div>
 
-      {/* Glowing violet-rose laser wipe divider following the exact clip position */}
+      {/* Glowing violet-rose wipe divider */}
       <div
         aria-hidden="true"
         className={`ba-wipe-line pointer-events-none absolute inset-y-0 ${
-          variant === 'thumb' ? 'w-[1.5px]' : 'w-[2.5px]'
+          variant === 'thumb' ? 'w-[1.5px]' : 'w-[2px]'
         }`}
       >
         {variant === 'full' && (
-          <span className="ba-wipe-knob absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/95 border border-[#7C65D0]/50 shadow-[0_6px_20px_-4px_rgba(83,0,201,0.5)] flex items-center justify-center">
+          <span className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/95 border border-[#7C65D0]/45 shadow-[0_6px_18px_-4px_rgba(83,0,201,0.45)] flex items-center justify-center">
             <span className="w-2 h-2 rounded-full bg-gradient-to-tr from-[#5300C9] via-[#C86FD8] to-[#EE9CC0]" />
           </span>
         )}
       </div>
 
-      {/* Optional animated phase indicator pill */}
+      {/* Compact dark phase indicator pill matching Bria hero pill contrast */}
       {showPhaseLabel && variant === 'full' && (
-        <span className="absolute top-3.5 left-3.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#16121D]/82 text-white border border-white/15 backdrop-blur-md font-mono text-[11px] leading-[14px] font-medium tracking-[0.02em] shadow-md pointer-events-none">
+        <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#16121D]/82 text-white border border-white/15 backdrop-blur-md font-mono text-[11px] leading-[14px] font-medium tracking-[0.02em] shadow-md pointer-events-none">
           <span
             aria-hidden="true"
-            className="w-1.5 h-1.5 rounded-full bg-[#C86FD8] animate-pulse"
+            className="w-1.5 h-1.5 rounded-full bg-[#C86FD8]"
           />
           <span className="relative inline-grid">
             <span className="ba-phase-before col-start-1 row-start-1">

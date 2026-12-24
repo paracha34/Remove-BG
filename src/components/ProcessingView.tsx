@@ -20,58 +20,30 @@ export function ProcessingView({
 
   return (
     <div className="container-max w-full mx-auto px-6 py-12 md:py-16 flex flex-col items-center justify-center">
-      <article className="animate-screen-enter bria-stage w-full max-w-2xl rounded-[28px] p-6 md:p-8 flex flex-col gap-6">
+      <article className="animate-rise-in bria-card w-full max-w-2xl rounded-[28px] p-6 md:p-8 flex flex-col gap-6">
         <div className="relative w-fit max-w-full mx-auto bg-surface-2 border border-outline rounded-[20px] overflow-hidden flex items-center justify-center">
           <img
             src={originalUrl}
             alt={`Processing ${fileName}`}
-            className="img-processing-pulse block max-w-full max-h-72 md:max-h-96 object-contain"
+            className="block max-w-full max-h-72 md:max-h-96 object-contain opacity-35"
           />
-
-          {/* AI scanning grid, violet-rose laser beam, and breathing brackets */}
-          <div aria-hidden="true" className="absolute inset-0 pointer-events-none overflow-hidden">
-            <div className="scan-grid-overlay absolute inset-0" />
-            <div className="scan-beam">
-              <div className="scan-wash" />
-            </div>
-
-            <span className="scan-corner absolute top-3 left-3 w-6 h-6 border-t-2 border-l-2 rounded-tl-sm" />
-            <span className="scan-corner absolute top-3 right-3 w-6 h-6 border-t-2 border-r-2 rounded-tr-sm" />
-            <span className="scan-corner absolute bottom-3 left-3 w-6 h-6 border-b-2 border-l-2 rounded-bl-sm" />
-            <span className="scan-corner absolute bottom-3 right-3 w-6 h-6 border-b-2 border-r-2 rounded-br-sm" />
-          </div>
-
-          <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-            <div className="relative flex items-center justify-center">
-              <span aria-hidden="true" className="radar-ring" />
-              <span aria-hidden="true" className="radar-ring radar-ring-delayed" />
-              <div className="relative w-12 h-12 md:w-14 md:h-14 rounded-full bg-surface/95 border border-outline focal-shadow flex items-center justify-center text-accent">
-                <Loader2
-                  className="w-6 h-6 md:w-7 md:h-7 animate-spin"
-                  aria-hidden="true"
-                />
-              </div>
+          <div className="absolute inset-0 flex items-center justify-center">
+            <div className="w-14 h-14 rounded-full bg-surface/95 border border-outline shadow-lg flex items-center justify-center text-accent">
+              <Loader2 className="w-7 h-7 animate-spin" aria-hidden="true" />
             </div>
           </div>
         </div>
 
         <div
-          className="flex flex-col items-center text-center gap-4 md:py-1"
+          className="flex flex-col items-center text-center gap-4 py-1"
           role="status"
           aria-live="polite"
         >
           <div className="flex flex-col items-center gap-1">
-            <p className="inline-flex items-center gap-2 text-[19px] leading-[26px] tracking-[-0.015em] font-semibold text-on-surface">
-              <span>
-                {stage === 'loadingModel'
-                  ? 'Loading AI model'
-                  : 'Removing background'}
-              </span>
-              <span aria-hidden="true" className="inline-flex items-center gap-1">
-                <span className="thinking-dot" />
-                <span className="thinking-dot thinking-dot-2" />
-                <span className="thinking-dot thinking-dot-3" />
-              </span>
+            <p className="text-[19px] leading-[26px] tracking-[-0.015em] font-semibold text-on-surface">
+              {stage === 'loadingModel'
+                ? 'Loading AI model'
+                : 'Removing background'}
             </p>
             <p className="text-[14px] leading-[20px] text-on-surface-variant text-pretty">
               {stage === 'loadingModel'
@@ -80,7 +52,7 @@ export function ProcessingView({
             </p>
           </div>
 
-          {isDownloading ? (
+          {isDownloading && (
             <div className="w-full max-w-md flex flex-col gap-1.5">
               <div
                 className="w-full h-2 rounded-full bg-surface-2 border border-outline overflow-hidden"
@@ -91,7 +63,7 @@ export function ProcessingView({
                 aria-valuenow={modelProgress}
               >
                 <div
-                  className="progress-shimmer h-full rounded-full transition-[width] duration-150 ease-out"
+                  className="h-full rounded-full bg-gradient-to-r from-[#5300C9] via-[#A855D8] to-[#EE9CC0] transition-[width] duration-150 ease-out"
                   style={{ width: `${modelProgress}%` }}
                 />
               </div>
@@ -104,13 +76,6 @@ export function ProcessingView({
                 </span>
               </div>
             </div>
-          ) : (
-            <div
-              aria-hidden="true"
-              className="w-full max-w-md h-1.5 rounded-full bg-surface-2 border border-outline overflow-hidden"
-            >
-              <div className="indeterminate-bar h-full rounded-full" />
-            </div>
           )}
         </div>
 
@@ -118,9 +83,9 @@ export function ProcessingView({
           <button
             type="button"
             onClick={onCancel}
-            className="w-full md:w-auto inline-flex items-center justify-center gap-2 min-h-11 px-7 py-2.5 rounded-full bg-transparent text-muted text-[15px] leading-[22px] font-medium transition-all duration-150 ease-out hover:text-on-surface hover:bg-surface-2 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 cursor-pointer"
+            className="btn-interactive btn-surface-shine w-full md:w-auto inline-flex items-center justify-center min-h-12 px-7 py-2.5 rounded-full bg-transparent text-muted text-[15px] leading-[22px] font-medium hover:text-on-surface hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent cursor-pointer"
           >
-            Cancel
+            <span className="relative z-10">Cancel</span>
           </button>
         </footer>
       </article>

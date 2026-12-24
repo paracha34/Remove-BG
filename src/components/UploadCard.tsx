@@ -6,6 +6,7 @@ import { BeforeAfterLoop } from './BeforeAfterLoop';
 interface UploadCardProps {
   onFileSelected: (file: File) => void;
   onSelectSample: (sample: SampleImage) => void;
+  onBrowseIntent?: () => void;
   loadingSampleId?: string | null;
   inputRef?: React.RefObject<HTMLInputElement | null>;
 }
@@ -13,6 +14,7 @@ interface UploadCardProps {
 export function UploadCard({
   onFileSelected,
   onSelectSample,
+  onBrowseIntent,
   loadingSampleId,
   inputRef,
 }: UploadCardProps) {
@@ -35,9 +37,7 @@ export function UploadCard({
   const handleDragOver = (event: React.DragEvent<HTMLDivElement>) => {
     event.preventDefault();
     event.stopPropagation();
-    if (!isDragging) {
-      setIsDragging(true);
-    }
+    if (!isDragging) setIsDragging(true);
   };
 
   const handleDragLeave = (event: React.DragEvent<HTMLDivElement>) => {
@@ -53,39 +53,38 @@ export function UploadCard({
     event.stopPropagation();
     setIsDragging(false);
     const file = event.dataTransfer.files?.[0];
-    if (file) {
-      onFileSelected(file);
-    }
+    if (file) onFileSelected(file);
   };
 
   return (
     <div className="w-full max-w-[540px] flex flex-col items-center gap-3.5">
-      {/* Bria-style segmented tab pill */}
-      <div className="inline-flex items-center gap-1 p-1 rounded-button bg-surface-2 border border-outline">
+      {/* Exact Bria segmented mode pill above dropzone card */}
+      <div className="inline-flex items-center gap-1 p-1 rounded-[12px] bg-surface-2 border border-outline">
         <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-[9px] bg-surface text-on-surface text-[13px] leading-[18px] font-medium shadow-[0_1px_2px_rgba(14,11,20,0.08)]">
-          <ImageIcon className="icon-image-bob w-3.5 h-3.5 text-accent" aria-hidden="true" />
+          <ImageIcon className="w-3.5 h-3.5 text-on-surface" aria-hidden="true" />
           <span>Image</span>
         </span>
-        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[13px] leading-[18px] font-medium text-muted">
-          <ShieldCheck className="icon-shield-breathe w-3.5 h-3.5" aria-hidden="true" />
+        <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-[13px] leading-[18px] font-medium text-muted">
+          <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
           <span>Local AI</span>
         </span>
       </div>
 
-      {/* Main Bria rounded studio dropzone card */}
+      {/* Exact Bria rounded studio upload card */}
       <div
+        id="drop-zone"
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
-        className={`bria-stage w-full rounded-[28px] p-3.5 sm:p-4 transition-all duration-200 ease-out ${
-          isDragging ? 'scale-[1.018] ring-4 ring-accent/20' : ''
+        className={`bria-card w-full rounded-[28px] p-3 sm:p-3.5 transition-transform duration-200 ease-out ${
+          isDragging ? 'scale-[1.015] ring-4 ring-accent/20' : ''
         }`}
       >
         <div
-          className={`group rounded-[22px] border-[1.5px] border-dashed px-5 py-11 sm:px-8 sm:py-14 flex flex-col items-center justify-center text-center gap-5 transition-all duration-200 ease-out ${
+          className={`rounded-[22px] border border-dashed px-6 py-12 sm:px-9 sm:py-16 flex flex-col items-center justify-center text-center gap-5 transition-colors duration-150 ease-out ${
             isDragging
               ? 'bg-primary-tint/70 border-accent'
-              : 'border-outline-strong hover:border-accent/55'
+              : 'border-outline-strong hover:border-accent/60'
           }`}
         >
           <input
@@ -102,10 +101,12 @@ export function UploadCard({
           <button
             type="button"
             onClick={handleBrowse}
-            className="btn-browse-live w-full sm:w-auto inline-flex items-center justify-center gap-2.5 min-h-[54px] px-10 py-3.5 rounded-full text-[17.5px] leading-[24px] font-semibold tracking-[-0.01em] transition-transform duration-200 ease-out hover:-translate-y-0.5 hover:scale-[1.03] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 cursor-pointer"
+            onPointerEnter={onBrowseIntent}
+            onFocus={onBrowseIntent}
+            className="btn-browse-bria group w-full sm:w-auto inline-flex items-center justify-center gap-2.5 min-h-[54px] px-10 py-3.5 rounded-full text-[17.5px] leading-[24px] font-semibold tracking-[-0.01em] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 cursor-pointer"
           >
             <Upload
-              className="icon-browse-pop relative z-10 w-[18px] h-[18px] transition-transform duration-200 ease-out"
+              className="btn-icon-float relative z-10 w-[18px] h-[18px] transition-transform duration-300 ease-out group-hover:-translate-y-1 group-hover:scale-115"
               aria-hidden="true"
             />
             <span className="relative z-10">Browse image</span>
@@ -118,7 +119,7 @@ export function UploadCard({
             </span>
           </p>
 
-          {/* Signature Bria sample thumbnails row */}
+          {/* Exact Bria sample thumbnails strip */}
           <div className="pt-2 flex flex-col items-center gap-3 w-full">
             <a
               href="#stunning-quality"
@@ -133,11 +134,11 @@ export function UploadCard({
               <span>No image?</span>
               <span className="underline underline-offset-4 font-medium text-on-surface inline-flex items-center gap-0.5">
                 Try an example
-                <ArrowDown className="w-3.5 h-3.5" aria-hidden="true" />
+                <ArrowDown className="arrow-bob w-3.5 h-3.5" aria-hidden="true" />
               </span>
             </a>
 
-            <div className="flex items-center justify-center gap-2 sm:gap-2.5 flex-wrap">
+            <div className="flex items-center justify-center gap-2.5 flex-wrap">
               {SAMPLE_IMAGES.map((sample, idx) => {
                 const isLoading = loadingSampleId === sample.id;
                 return (
@@ -148,7 +149,7 @@ export function UploadCard({
                     disabled={!!loadingSampleId}
                     title={`Try ${sample.label}`}
                     aria-label={`Try example image: ${sample.label}`}
-                    className={`bria-sample-thumb relative w-14 h-14 sm:w-[60px] sm:h-[60px] rounded-[13px] overflow-hidden border border-outline bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 cursor-pointer disabled:opacity-60 ${
+                    className={`relative w-14 h-14 sm:w-[62px] sm:h-[62px] rounded-[14px] overflow-hidden border border-outline bg-surface transition-all duration-200 ease-out hover:-translate-y-1.5 hover:scale-105 hover:border-accent/60 hover:shadow-[0_10px_22px_-8px_rgba(83,0,201,0.4)] active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 cursor-pointer disabled:opacity-60 ${
                       isLoading ? 'ring-2 ring-accent scale-95' : ''
                     }`}
                   >
