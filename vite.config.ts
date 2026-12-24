@@ -4,6 +4,8 @@ import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
 
+const rootDir = import.meta.dirname;
+
 export default defineConfig(() => {
   return {
     plugins: [
@@ -19,11 +21,28 @@ export default defineConfig(() => {
           if (error) {
             return;
           }
-          const distDir = path.resolve(__dirname, 'dist');
-          const srcAssets = path.resolve(__dirname, 'src/assets');
+          const distDir = path.resolve(rootDir, 'dist');
+          const srcAssets = path.resolve(rootDir, 'src/assets');
           const distAssets = path.resolve(distDir, 'src/assets');
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
+          }
+        },
+      },
+      // ONNX Runtime resolves its WASM binaries from the pinned jsDelivr URL
+      // configured in bgRemoval.worker.ts. Vite still emits package WASM files
+      // during bundling; remove those duplicate local copies so every Worker
+      // asset stays below Cloudflare's 25 MiB per-file limit.
+      {
+        name: 'remove-onnx-wasm-assets',
+        apply: 'build',
+        closeBundle(): void {
+          const assetsDir = path.resolve(rootDir, 'dist/assets');
+          if (!fs.existsSync(assetsDir)) return;
+          for (const file of fs.readdirSync(assetsDir)) {
+            if (/^ort-wasm.*\\.wasm$/i.test(file)) {
+              fs.rmSync(path.join(assetsDir, file), {force: true});
+            }
           }
         },
       },
@@ -40,7 +59,7 @@ export default defineConfig(() => {
     resolve: {
       dedupe: ['react', 'react-dom'],
       alias: {
-        '@': path.resolve(__dirname, '.'),
+        '@': path.resolve(rootDir, '.'),
       },
     },
     server: {
