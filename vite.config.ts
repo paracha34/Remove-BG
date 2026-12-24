@@ -36,6 +36,13 @@ export default defineConfig(() => {
       {
         name: 'remove-onnx-wasm-assets',
         apply: 'build',
+        generateBundle(_options, bundle): void {
+          for (const fileName of Object.keys(bundle)) {
+            if (/^assets\\/ort-wasm.*\\.wasm$/i.test(fileName)) {
+              delete bundle[fileName];
+            }
+          }
+        },
         closeBundle(): void {
           const assetsDir = path.resolve(rootDir, 'dist/assets');
           if (!fs.existsSync(assetsDir)) return;
