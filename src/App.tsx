@@ -576,14 +576,14 @@ export default function App() {
                     id="hero-heading"
                     className="pb-1 text-[42px] leading-[1.03] tracking-[-0.04em] sm:text-[54px] lg:text-[62px] xl:text-[50px] min-[1400px]:text-[60px] 2xl:text-[68px] font-semibold text-on-background text-balance"
                   >
-                    Remove image backgrounds
+                    Free Background Remover Online
                   </h1>
 
                   <p className="text-[20px] md:text-[24px] leading-[1.25] tracking-[-0.015em] font-medium text-on-surface text-pretty">
-                    The cleanest cutout, from any image.
+                    Remove BG from images and download transparent PNGs.
                   </p>
                   <p className="text-[15px] leading-[22px] text-on-surface-variant text-pretty max-w-md">
-                    Drop any image. Free to try, no sign-up.
+                    Remove the background from JPG, JPEG, PNG and WebP images in your browser. No sign-up, photo uploads or server-side image storage.
                   </p>
                 </div>
               </div>
