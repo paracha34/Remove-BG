@@ -15,6 +15,7 @@ export interface AppState {
   originalWidth?: number;
   originalHeight?: number;
   resultBlob?: Blob;
+  processingDurationMs?: number;
   resultUrl?: string;
   modelProgress?: number; // 0 to 100 while downloading model
   error?: ErrorCode;
