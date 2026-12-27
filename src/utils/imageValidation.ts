@@ -1,11 +1,11 @@
 import type { ErrorCode } from '../types';
 
-export const MAX_FILE_SIZE_BYTES = 20 * 1024 * 1024; // 20 MB
+export const MAX_FILE_SIZE_BYTES = 100 * 1024 * 1024; // 100 MB upload ceiling
 export const MAX_MEGAPIXELS = 40; // 40 MP limit for mobile/browser memory safety
 export const MODEL_INPUT_SIZE = 1024;
 
-const ALLOWED_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
-const ALLOWED_EXTENSIONS = new Set(['jpg', 'jpeg', 'png', 'webp']);
+const ALLOWED_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/avif', 'image/gif', 'image/bmp']);
+const ALLOWED_EXTENSIONS = new Set(['jpg', 'jpeg', 'png', 'webp', 'avif', 'gif', 'bmp']);
 
 export interface ErrorDetails {
   title: string;
@@ -15,13 +15,13 @@ export interface ErrorDetails {
 
 export const ERROR_MESSAGES: Record<ErrorCode, ErrorDetails> = {
   type: {
-    title: "This file type isn't supported. Choose a JPG, PNG or WebP.",
-    nextStep: 'Convert or export your file as JPG, PNG, or WebP and select it again.',
+    title: "This image format isn't supported by this browser. Try JPG, PNG, WebP, AVIF, GIF or BMP.",
+    nextStep: 'Try exporting the image as JPG, PNG, WebP or AVIF, then select it again.',
     actionLabel: 'Try another image',
   },
   size: {
-    title: 'This image is over 20 MB. Choose a smaller one.',
-    nextStep: 'Resize or compress the photo below 20 MB before opening it.',
+    title: 'This image is over 100 MB. Choose a smaller file.',
+    nextStep: 'Resize or compress the photo below 100 MB before opening it.',
     actionLabel: 'Try another image',
   },
   decode: {
@@ -65,7 +65,7 @@ export function validateImageFile(file: {
     return 'type';
   }
 
-  // Guard against a mislabelled MIME type such as text/plain renamed to .png
+  // Reject non-image MIME types even when the filename has an image extension.
   if (mime !== '' && !mimeAllowed) {
     return 'type';
   }
