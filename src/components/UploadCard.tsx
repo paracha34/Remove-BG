@@ -90,7 +90,7 @@ export function UploadCard({
           <input
             ref={fileInputRef}
             type="file"
-            accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+            accept="image/*,.jpg,.jpeg,.png,.webp,.avif,.gif,.bmp"
             onChange={handleInputChange}
             tabIndex={-1}
             aria-hidden="true"
@@ -169,7 +169,7 @@ export function UploadCard({
           </div>
 
           <p className="font-mono text-[11.5px] leading-[16px] text-muted tracking-[0.01em]">
-            JPG · PNG · WebP — up to 20 MB
+            JPG · PNG · WebP · AVIF · GIF · BMP — up to 100 MB
           </p>
         </div>
       </div>
