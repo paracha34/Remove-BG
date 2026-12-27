@@ -102,6 +102,7 @@ export function UploadCard({
             type="button"
             onClick={handleBrowse}
             onPointerEnter={onBrowseIntent}
+            onPointerDown={onBrowseIntent}
             onFocus={onBrowseIntent}
             className="btn-browse-bria group w-full sm:w-auto inline-flex items-center justify-center gap-2.5 min-h-[54px] px-10 py-3.5 rounded-full text-[17.5px] leading-[24px] font-semibold tracking-[-0.01em] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 cursor-pointer"
           >
