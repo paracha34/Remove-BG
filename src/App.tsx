@@ -53,6 +53,7 @@ export default function App() {
   const activeRunIdRef = useRef(0);
   const pendingScrollRef = useRef<string | null>(null);
   const modelReadyRef = useRef(false);
+  const processingStartedAtRef = useRef<number | null>(null);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -193,6 +194,10 @@ export default function App() {
               modelProgress: undefined,
               resultBlob: blob,
               resultUrl: url,
+              processingDurationMs:
+                processingStartedAtRef.current === null
+                  ? undefined
+                  : Math.round(performance.now() - processingStartedAtRef.current),
               error: undefined,
             }));
           } catch {
@@ -349,6 +354,7 @@ export default function App() {
   const handleReset = useCallback(() => {
     // Keep the loaded AI session warm for instant repeat runs
     activeRunIdRef.current += 1;
+    processingStartedAtRef.current = null;
     releaseImageResources();
     setState({ status: 'idle' });
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -384,6 +390,7 @@ export default function App() {
     }
 
     const runId = ++activeRunIdRef.current;
+    processingStartedAtRef.current = performance.now();
     releaseResultUrl();
 
     setState((prev) => ({
@@ -653,6 +660,7 @@ export default function App() {
             originalUrl={state.originalUrl!}
             resultUrl={state.resultUrl!}
             resultBlob={state.resultBlob!}
+            processingDurationMs={state.processingDurationMs}
             onReset={handleReset}
           />
         )}
