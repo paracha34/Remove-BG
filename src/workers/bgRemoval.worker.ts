@@ -139,7 +139,10 @@ async function fetchModelBytes(
             if (!value) continue;
             chunks.push(value);
             received += value.byteLength;
-            if (emitProgress) {
+            // A preload may start this download silently. If the user starts
+            // processing while it is in flight, begin reporting progress to the
+            // newly attached run IDs instead of leaving the progress UI stuck.
+            if (progressRunIds.size > 0) {
               const percent = Math.max(0, Math.min(99, Math.floor((received / effectiveTotal) * 100)));
               if (percent !== lastReported) {
                 lastReported = percent;
