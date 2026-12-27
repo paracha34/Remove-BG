@@ -253,8 +253,9 @@ export default function App() {
 
   const handleFileSelected = useCallback(
     async (file: File) => {
-      // Cancel any in-flight run without tearing down the warm AI model session
-      activeRunIdRef.current += 1;
+      // Give each selection a generation ID so slower image decodes cannot
+      // overwrite a newer selection or restore an image after the user resets.
+      const selectionId = ++activeRunIdRef.current;
 
       const validationError = validateImageFile(file);
       if (validationError) {
@@ -268,6 +269,11 @@ export default function App() {
       }
 
       const decoded = await decodeImageFile(file);
+      if (selectionId !== activeRunIdRef.current) {
+        // A newer selection/reset superseded this decode; release its bitmap.
+        decoded.data?.bitmap.close();
+        return;
+      }
       if (decoded.error || !decoded.data) {
         releaseImageResources();
         setState({
