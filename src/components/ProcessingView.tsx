@@ -71,31 +71,7 @@ export function ProcessingView({
             </div>
           )}
 
-          {false && isDownloading && (
-            <div className="w-full max-w-md flex flex-col gap-1.5">
-              <div
-                className="w-full h-2 rounded-full bg-surface-2 border border-outline overflow-hidden"
-                role="progressbar"
-                aria-label="Model download progress"
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={modelProgress}
-              >
-                <div
-                  className="h-full rounded-full bg-gradient-to-r from-[#5300C9] via-[#A855D8] to-[#EE9CC0] transition-[width] duration-150 ease-out"
-                  style={{ width: `${modelProgress}%` }}
-                />
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-[13px] leading-[18px] text-muted">
-                  Model download
-                </span>
-                <span className="font-mono text-[13px] leading-[18px] font-medium text-on-surface tabular-nums">
-                  {modelProgress}%
-                </span>
-              </div>
-            </div>
-          )}
+
         </div>
 
         <footer className="flex items-center justify-center pt-3 border-t border-outline">
