@@ -492,7 +492,7 @@ export default function App() {
         {/* Left sticky rail: Adsterra Banner 160x600 (33064013) */}
         <aside
           aria-label="Advertisement"
-          className="order-3 xl:order-1 pb-10 xl:pb-8 xl:pt-12 xl:sticky xl:top-[84px] flex justify-center"
+          className="hidden xl:flex xl:order-1 xl:pb-8 xl:pt-12 xl:sticky xl:top-[84px] justify-center"
         >
           <AdBanner unit={ADSTERRA_UNITS.banner160x600} />
         </aside>
@@ -607,6 +607,10 @@ export default function App() {
               </div>
             </section>
 
+            <div className="w-full flex justify-center py-2" aria-label="Advertisement">
+              <AdBanner unit={ADSTERRA_UNITS.banner160x300} />
+            </div>
+
             <InfoSections onSelectSample={handleSelectSample} />
           </div>
         )}
@@ -650,10 +654,9 @@ export default function App() {
 
         {/* Right sticky rail: Adsterra Banner 160x300 (33064011) + Smartlink (33064014) */}
         <aside
-          aria-label="Advertisement and sponsored link"
+          aria-label="Sponsored link"
           className="order-2 xl:order-3 pt-2 xl:pt-12 xl:pb-8 xl:sticky xl:top-[84px] flex flex-row flex-wrap xl:flex-col items-start justify-center gap-5"
         >
-          <AdBanner unit={ADSTERRA_UNITS.banner160x300} />
           <AdSmartlinkCard unit={ADSTERRA_UNITS.smartlink} />
         </aside>
       </div>
