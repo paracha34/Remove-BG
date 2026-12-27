@@ -121,11 +121,13 @@ async function fetchModelBytes(
         throw new Error('Model download timed out after 180 seconds. Check your internet connection and retry.');
       }
       throw error;
-    } finally {
+    } catch (error) {
       clearTimeout(downloadTimeout);
+      throw error;
     }
 
     if (!response.ok) {
+      clearTimeout(downloadTimeout);
       throw new Error(`Model download failed with status ${response.status}`);
     }
 
@@ -178,6 +180,7 @@ async function fetchModelBytes(
     }
 
     // Write to Cache API in the background so session compilation begins immediately
+    clearTimeout(downloadTimeout);
     latestDownloadProgress = 100;
     for (const activeRunId of progressRunIds) {
       post({ type: 'progress', runId: activeRunId, percent: 100 });
