@@ -52,7 +52,26 @@ export function ProcessingView({
             </p>
           </div>
 
-          {isDownloading && (
+          {stage === 'loadingModel' && (
+            <div className="w-full max-w-md flex flex-col gap-1.5">
+              <div className="w-full h-2 rounded-full bg-surface-2 border border-outline overflow-hidden" role="progressbar" aria-label="AI model loading progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={isDownloading ? modelProgress : undefined}>
+                <div
+                  className={`h-full rounded-full bg-gradient-to-r from-[#5300C9] via-[#A855D8] to-[#EE9CC0] ${isDownloading ? 'transition-[width] duration-150 ease-out' : 'w-1/3 animate-pulse'}`}
+                  style={isDownloading ? { width: `${modelProgress}%` } : undefined}
+                />
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-[13px] leading-[18px] text-muted">
+                  {isDownloading ? 'Downloading AI model (about 44 MB)' : 'Preparing AI model…'}
+                </span>
+                <span className="font-mono text-[13px] leading-[18px] font-medium text-on-surface tabular-nums">
+                  {isDownloading ? `${modelProgress}%` : 'Please wait'}
+                </span>
+              </div>
+            </div>
+          )}
+
+          {false && isDownloading && (
             <div className="w-full max-w-md flex flex-col gap-1.5">
               <div
                 className="w-full h-2 rounded-full bg-surface-2 border border-outline overflow-hidden"
