@@ -4,7 +4,7 @@ import type { ErrorCode, WorkerRequest, WorkerResponse } from '../types';
 
 const MODEL_URL =
   'https://huggingface.co/briaai/RMBG-1.4/resolve/main/onnx/model_quantized.onnx';
-const MODEL_CACHE_NAME = 'bg-remover-model-v1';
+const MODEL_CACHE_NAME = 'bg-remover-model-v2';
 
 // Load pinned ONNX Runtime WASM binaries from jsDelivr so every deployed
 // Cloudflare Pages asset stays well under the 25 MiB per-file limit.
@@ -113,7 +113,7 @@ async function fetchModelBytes(
         mode: 'cors',
         credentials: 'omit',
         signal: controller.signal,
-        cache: 'force-cache',
+        cache: 'no-store',
       });
 
       if (!response.ok) {
