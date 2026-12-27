@@ -44,7 +44,7 @@ export async function exportTransparentPng(
     workingW = Math.max(1, Math.min(maskWidth, Math.round(rect.drawWidth)));
     workingH = Math.max(1, Math.min(maskHeight, Math.round(rect.drawHeight)));
   } else {
-    workingMask = new Uint8ClampedArray(mask);
+    workingMask = mask;
     workingW = maskWidth;
     workingH = maskHeight;
   }

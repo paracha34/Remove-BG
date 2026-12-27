@@ -6,16 +6,23 @@ const MODEL_URL =
   'https://huggingface.co/briaai/RMBG-1.4/resolve/main/onnx/model_quantized.onnx';
 const MODEL_CACHE_NAME = 'bg-remover-model-v1';
 
-// Load the pinned ONNX Runtime WASM assets from jsDelivr. Keeping the large
-// .wasm binary out of /public avoids Cloudflare Pages' per-file asset limit.
+// Load pinned ONNX Runtime WASM binaries from jsDelivr so every deployed
+// Cloudflare Pages asset stays well under the 25 MiB per-file limit.
 ort.env.wasm.wasmPaths =
   'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/';
-// Single-threaded WASM works reliably without COOP/COEP headers in iframes
-ort.env.wasm.numThreads = 1;
+ort.env.wasm.simd = true;
 ort.env.wasm.proxy = false;
 
-let sessionPromise: Promise<ort.InferenceSession> | null = null;
+const HARDWARE_THREADS =
+  typeof self.navigator?.hardwareConcurrency === 'number'
+    ? Math.max(1, Math.min(8, self.navigator.hardwareConcurrency))
+    : 4;
+const PREFERRED_WASM_THREADS = self.crossOriginIsolated ? HARDWARE_THREADS : 1;
+ort.env.wasm.numThreads = PREFERRED_WASM_THREADS;
+
 let cachedSession: ort.InferenceSession | null = null;
+let sessionPromise: Promise<ort.InferenceSession> | null = null;
+let activeFetchPromise: Promise<ArrayBuffer> | null = null;
 
 function post(msg: WorkerResponse, transfer?: Transferable[]) {
   if (transfer && transfer.length > 0) {
@@ -40,141 +47,222 @@ function classifyError(err: unknown): ErrorCode {
   return 'model';
 }
 
-async function fetchModelBytes(): Promise<ArrayBuffer> {
-  // Check browser Cache API first (only model weights are ever cached, never images)
-  if ('caches' in self) {
-    try {
-      const cache = await caches.open(MODEL_CACHE_NAME);
-      const cached = await cache.match(MODEL_URL);
-      if (cached && cached.ok) {
-        const cachedBytes = await cached.arrayBuffer();
-        // Reject truncated/corrupted partial downloads (>10 MB expected for RMBG-1.4)
-        if (cachedBytes.byteLength > 10_000_000) {
-          return cachedBytes;
-        }
-        await cache.delete(MODEL_URL);
+async function readModelFromCache(): Promise<ArrayBuffer | null> {
+  if (!('caches' in self)) return null;
+  try {
+    const cache = await caches.open(MODEL_CACHE_NAME);
+    const cached = await cache.match(MODEL_URL);
+    if (cached && cached.ok) {
+      const cachedBytes = await cached.arrayBuffer();
+      // Reject truncated or corrupted partial downloads (>10 MB expected for RMBG-1.4)
+      if (cachedBytes.byteLength > 10_000_000) {
+        return cachedBytes;
       }
-    } catch {
-      // Cache API may be restricted in private browsing; continue with network fetch
+      await cache.delete(MODEL_URL);
     }
+  } catch {
+    // Cache API may be restricted in private browsing; ignore safely
   }
+  return null;
+}
 
-  const response = await fetch(MODEL_URL, {
-    mode: 'cors',
-    credentials: 'omit',
-  });
-
-  if (!response.ok) {
-    throw new Error(`Model download failed with status ${response.status}`);
-  }
-
-  const contentLengthHeader = response.headers.get('content-length');
-  const totalBytes = contentLengthHeader ? parseInt(contentLengthHeader, 10) : 0;
-  const hasMeasurableTotal = Number.isFinite(totalBytes) && totalBytes > 0;
-
-  let bytes: ArrayBuffer;
-
-  if (response.body) {
-    const reader = response.body.getReader();
-    const chunks: Uint8Array[] = [];
-    let received = 0;
-    let lastReported = -1;
-
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      if (value) {
-        chunks.push(value);
-        received += value.byteLength;
-        if (hasMeasurableTotal) {
-          const percent = Math.max(
-            0,
-            Math.min(100, Math.floor((received / totalBytes) * 100))
-          );
-          if (percent !== lastReported) {
-            lastReported = percent;
-            post({ type: 'progress', percent });
-          }
-        }
-      }
-    }
-
-    const merged = new Uint8Array(received);
-    let offset = 0;
-    for (const chunk of chunks) {
-      merged.set(chunk, offset);
-      offset += chunk.byteLength;
-    }
-    bytes = merged.buffer;
-  } else {
-    bytes = await response.arrayBuffer();
-  }
-
-  // Persist model in Cache API for future visits (best-effort)
-  if ('caches' in self) {
+function persistModelInCacheAsync(bytes: ArrayBuffer): void {
+  if (!('caches' in self)) return;
+  const copy = bytes.slice(0);
+  void (async () => {
     try {
       const cache = await caches.open(MODEL_CACHE_NAME);
       await cache.put(
         MODEL_URL,
-        new Response(bytes.slice(0), {
+        new Response(copy, {
           headers: { 'Content-Type': 'application/octet-stream' },
         })
       );
     } catch {
       // Ignore quota or private-mode cache write errors
     }
-  }
-
-  return bytes;
+  })();
 }
 
-async function hasWebGPUAdapter(): Promise<boolean> {
+async function fetchModelBytes(
+  emitProgress: boolean,
+  runId?: number
+): Promise<ArrayBuffer> {
+  const cached = await readModelFromCache();
+  if (cached) {
+    return cached;
+  }
+
+  if (activeFetchPromise) {
+    return activeFetchPromise;
+  }
+
+  activeFetchPromise = (async () => {
+    const response = await fetch(MODEL_URL, {
+      mode: 'cors',
+      credentials: 'omit',
+    });
+
+    if (!response.ok) {
+      throw new Error(`Model download failed with status ${response.status}`);
+    }
+
+    const contentLengthHeader = response.headers.get('content-length');
+    const totalBytes = contentLengthHeader ? parseInt(contentLengthHeader, 10) : 0;
+    const hasMeasurableTotal = Number.isFinite(totalBytes) && totalBytes > 0;
+
+    let bytes: ArrayBuffer;
+
+    if (response.body) {
+      const reader = response.body.getReader();
+      const chunks: Uint8Array[] = [];
+      let received = 0;
+      let lastReported = -1;
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (value) {
+          chunks.push(value);
+          received += value.byteLength;
+          if (emitProgress && hasMeasurableTotal) {
+            const percent = Math.max(
+              0,
+              Math.min(100, Math.floor((received / totalBytes) * 100))
+            );
+            if (percent !== lastReported) {
+              lastReported = percent;
+              post({ type: 'progress', runId, percent });
+            }
+          }
+        }
+      }
+
+      const merged = new Uint8Array(received);
+      let offset = 0;
+      for (const chunk of chunks) {
+        merged.set(chunk, offset);
+        offset += chunk.byteLength;
+      }
+      bytes = merged.buffer;
+    } else {
+      bytes = await response.arrayBuffer();
+    }
+
+    // Write to Cache API in the background so session compilation begins immediately
+    persistModelInCacheAsync(bytes);
+    return bytes;
+  })().finally(() => {
+    activeFetchPromise = null;
+  });
+
+  return activeFetchPromise;
+}
+
+async function hasHardwareWebGPU(): Promise<boolean> {
   try {
     const nav = self.navigator as Navigator & {
-      gpu?: { requestAdapter?: () => Promise<unknown | null> };
+      gpu?: {
+        requestAdapter?: (opts?: { powerPreference?: string }) => Promise<unknown>;
+      };
     };
     if (!nav.gpu || typeof nav.gpu.requestAdapter !== 'function') {
       return false;
     }
-    const adapter = await nav.gpu.requestAdapter();
-    return Boolean(adapter);
+    const adapter = (await nav.gpu.requestAdapter({
+      powerPreference: 'high-performance',
+    })) as
+      | { isFallbackAdapter?: boolean; info?: { isFallbackAdapter?: boolean } }
+      | null
+      | undefined;
+    if (!adapter) {
+      return false;
+    }
+    if (adapter.isFallbackAdapter || adapter.info?.isFallbackAdapter) {
+      return false;
+    }
+    return true;
   } catch {
     return false;
   }
 }
 
-async function getSession(): Promise<ort.InferenceSession> {
+async function createFastSession(
+  modelBytes: ArrayBuffer
+): Promise<ort.InferenceSession> {
+  const baseOptions: ort.InferenceSession.SessionOptions = {
+    graphOptimizationLevel: 'all',
+    enableCpuMemArena: true,
+    enableMemPattern: true,
+    executionMode: 'sequential',
+  };
+
+  // Fastest path: hardware WebGPU (typically ~0.6-2s per cutout on modern devices)
+  if (await hasHardwareWebGPU()) {
+    try {
+      return await ort.InferenceSession.create(modelBytes, {
+        ...baseOptions,
+        executionProviders: ['webgpu'],
+      });
+    } catch {
+      // Fall through cleanly to SIMD / multi-threaded WASM
+    }
+  }
+
+  // Second path: multi-threaded SIMD WASM when cross-origin isolated
+  ort.env.wasm.numThreads = PREFERRED_WASM_THREADS;
+  try {
+    return await ort.InferenceSession.create(modelBytes, {
+      ...baseOptions,
+      executionProviders: ['wasm'],
+    });
+  } catch {
+    // Safe fallback for restricted iframes or CDN thread-worker restrictions
+    if (PREFERRED_WASM_THREADS > 1) {
+      ort.env.wasm.numThreads = 1;
+      return await ort.InferenceSession.create(modelBytes, {
+        ...baseOptions,
+        executionProviders: ['wasm'],
+      });
+    }
+    throw new Error('WASM session initialization failed');
+  }
+}
+
+async function getOrCreateSession(
+  emitStatus: boolean,
+  runId?: number,
+  onlyIfCached: boolean = false
+): Promise<ort.InferenceSession | null> {
   if (cachedSession) return cachedSession;
   if (sessionPromise) return sessionPromise;
 
-  sessionPromise = (async () => {
-    post({ type: 'status', status: 'loadingModel' });
-    const modelBytes = await fetchModelBytes();
+  if (onlyIfCached) {
+    const cachedBytes = await readModelFromCache();
+    if (!cachedBytes) return null;
+    if (sessionPromise) return sessionPromise;
 
-    const tryWebGPU = await hasWebGPUAdapter();
-    let session: ort.InferenceSession;
-
-    if (tryWebGPU) {
-      try {
-        session = await ort.InferenceSession.create(modelBytes, {
-          executionProviders: ['webgpu', 'wasm'],
-          graphOptimizationLevel: 'all',
-        });
-      } catch {
-        // Gracefully fall back to WASM if WebGPU session init fails
-        session = await ort.InferenceSession.create(modelBytes, {
-          executionProviders: ['wasm'],
-          graphOptimizationLevel: 'all',
-        });
-      }
-    } else {
-      session = await ort.InferenceSession.create(modelBytes, {
-        executionProviders: ['wasm'],
-        graphOptimizationLevel: 'all',
+    sessionPromise = createFastSession(cachedBytes)
+      .then((session) => {
+        cachedSession = session;
+        post({ type: 'ready' });
+        return session;
+      })
+      .catch((err) => {
+        sessionPromise = null;
+        throw err;
       });
-    }
+    return sessionPromise;
+  }
 
+  sessionPromise = (async () => {
+    if (emitStatus) {
+      post({ type: 'status', runId, status: 'loadingModel' });
+    }
+    const modelBytes = await fetchModelBytes(emitStatus, runId);
+    const session = await createFastSession(modelBytes);
     cachedSession = session;
+    post({ type: 'ready' });
     return session;
   })().catch((err) => {
     sessionPromise = null;
@@ -186,14 +274,28 @@ async function getSession(): Promise<ort.InferenceSession> {
 
 self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
   const data = event.data;
-  if (!data || data.type !== 'process') return;
+  if (!data) return;
+
+  if (data.type === 'preload') {
+    try {
+      await getOrCreateSession(false, undefined, Boolean(data.onlyIfCached));
+    } catch {
+      // Preload failures are silent; real errors surface when user starts removal
+    }
+    return;
+  }
+
+  if (data.type !== 'process') return;
 
   const { runId } = data;
   let inputTensor: ort.Tensor | null = null;
   let outputs: Record<string, ort.Tensor> | null = null;
 
   try {
-    const session = await getSession();
+    const session = await getOrCreateSession(true, runId, false);
+    if (!session) {
+      throw new Error('Model session unavailable');
+    }
     post({ type: 'status', runId, status: 'processing' });
 
     const size = data.size;

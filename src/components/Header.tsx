@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Layers, Menu, Moon, Sun, X } from 'lucide-react';
+import { Menu, Moon, Sun, X } from 'lucide-react';
+import { BrandLogo } from './BrandLogo';
 
 interface HeaderProps {
   onNavigate: (sectionId: string) => void;
@@ -33,18 +34,10 @@ export function Header({ onNavigate, theme, onToggleTheme }: HeaderProps) {
           <a
             href="#top"
             onClick={(e) => handleNavClick(e, 'top')}
-            className="bria-logo inline-flex items-center gap-3 text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 rounded-full shrink-0"
+            aria-label="Background Remover"
+            className="inline-flex items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 rounded-[14px] shrink-0"
           >
-            <span className="bria-brand-badge w-8 h-8 rounded-full text-on-primary inline-flex items-center justify-center shrink-0">
-              <Layers className="bria-logo-icon relative z-10 w-4 h-4" aria-hidden="true" />
-            </span>
-            <span
-              className="h-5 w-px bg-outline-strong hidden sm:inline-block"
-              aria-hidden="true"
-            />
-            <span className="bria-logo-text text-[15px] leading-[22px] tracking-[-0.015em] font-semibold text-on-surface">
-              Background Remover
-            </span>
+            <BrandLogo size="md" showDivider showWordmark />
           </a>
 
           <nav

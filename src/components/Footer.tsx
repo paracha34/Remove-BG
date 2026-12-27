@@ -1,4 +1,4 @@
-import { Layers } from 'lucide-react';
+import { BrandLogo } from './BrandLogo';
 
 interface FooterProps {
   onNavigate: (sectionId: string) => void;
@@ -27,14 +27,10 @@ export function Footer({ onNavigate }: FooterProps) {
           <a
             href="#top"
             onClick={(e) => handleNavClick(e, 'top')}
-            className="bria-logo inline-flex items-center gap-2.5 text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-full"
+            aria-label="Background Remover"
+            className="inline-flex items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-[12px]"
           >
-            <span className="bria-brand-badge w-7 h-7 rounded-full text-on-primary inline-flex items-center justify-center shrink-0">
-              <Layers className="bria-logo-icon relative z-10 w-3.5 h-3.5" aria-hidden="true" />
-            </span>
-            <span className="bria-logo-text text-[14px] leading-[20px] font-semibold text-on-surface">
-              Background Remover
-            </span>
+            <BrandLogo size="sm" showWordmark />
           </a>
           <span className="text-[13px] text-muted hidden md:inline">
             · 100% browser-based · Zero uploads

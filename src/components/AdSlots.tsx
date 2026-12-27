@@ -19,24 +19,24 @@ export interface AdSmartlinkConfig {
 export const ADSTERRA_UNITS = {
   banner160x300: {
     name: '160x300_1',
-    zoneId: '33064011',
-    key: 'c85b3c13d60734df286e03a058fefe45',
+    zoneId: '33125390',
+    key: '4a74f0c81ec20dd6a70f1f2a9998700d',
     width: 160,
     height: 300,
-    scriptSrc: 'https://bicea.org/22/c85b3c13d60734df286e03a058fefe45',
+    scriptSrc: 'https://bicea.org/22/4a74f0c81ec20dd6a70f1f2a9998700d',
   },
   banner160x600: {
     name: '160x600_1',
-    zoneId: '33064013',
-    key: '23c8d40f72c929adb34318fadf80b9fb',
+    zoneId: '33125391',
+    key: '6f12488e4f435603c6f207914a9859e5',
     width: 160,
     height: 600,
-    scriptSrc: 'https://bicea.org/22/23c8d40f72c929adb34318fadf80b9fb',
+    scriptSrc: 'https://bicea.org/22/6f12488e4f435603c6f207914a9859e5',
   },
   smartlink: {
     name: 'Smartlink_1',
-    zoneId: '33064014',
-    url: 'https://arwf.org/4/661bd4ce2f7c44dc3ad293b3bb09388b',
+    zoneId: '33125389',
+    url: 'https://arwf.org/4/16ff6c8452fa90923c08099c83680db1',
   },
 } as const satisfies {
   banner160x300: AdBannerConfig;
