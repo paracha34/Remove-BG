@@ -20,6 +20,7 @@ interface ResultViewProps {
   originalUrl: string;
   resultUrl: string;
   resultBlob: Blob;
+  processingDurationMs?: number;
   onReset: () => void;
 }
 
@@ -28,6 +29,7 @@ export function ResultView({
   originalUrl,
   resultUrl,
   resultBlob,
+  processingDurationMs,
   onReset,
 }: ResultViewProps) {
   const [sliderPercent, setSliderPercent] = useState(50);
@@ -107,6 +109,11 @@ export function ResultView({
               <span className="font-mono text-[13px] text-on-surface font-medium">
                 {outputName}
               </span>
+              {typeof processingDurationMs === 'number' && (
+                <span className="ml-2 inline-flex items-center rounded-full bg-success/10 px-2 py-0.5 text-[11px] font-medium text-success">
+                  Processed in {(processingDurationMs / 1000).toFixed(1)}s
+                </span>
+              )}
             </p>
           </div>
 
