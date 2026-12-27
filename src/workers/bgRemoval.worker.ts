@@ -23,6 +23,9 @@ ort.env.wasm.numThreads = PREFERRED_WASM_THREADS;
 let cachedSession: ort.InferenceSession | null = null;
 let sessionPromise: Promise<ort.InferenceSession> | null = null;
 let activeFetchPromise: Promise<ArrayBuffer> | null = null;
+// Track active removal requests that join a model download started by preloading.
+const progressRunIds = new Set<number>();
+let latestDownloadProgress = 0;
 
 function post(msg: WorkerResponse, transfer?: Transferable[]) {
   if (transfer && transfer.length > 0) {
@@ -94,14 +97,33 @@ async function fetchModelBytes(
   }
 
   if (activeFetchPromise) {
+    if (emitProgress && runId !== undefined) {
+      progressRunIds.add(runId);
+      post({ type: 'progress', runId, percent: latestDownloadProgress });
+    }
     return activeFetchPromise;
   }
+  if (emitProgress && runId !== undefined) progressRunIds.add(runId);
 
   activeFetchPromise = (async () => {
-    const response = await fetch(MODEL_URL, {
-      mode: 'cors',
-      credentials: 'omit',
-    });
+    const controller = new AbortController();
+    const downloadTimeout = setTimeout(() => controller.abort(), 180_000);
+    let response: Response;
+    try {
+      response = await fetch(MODEL_URL, {
+        mode: 'cors',
+        credentials: 'omit',
+        signal: controller.signal,
+        cache: 'no-store',
+      });
+    } catch (error) {
+      if (controller.signal.aborted) {
+        throw new Error('Model download timed out after 180 seconds. Check your internet connection and retry.');
+      }
+      throw error;
+    } finally {
+      clearTimeout(downloadTimeout);
+    }
 
     if (!response.ok) {
       throw new Error(`Model download failed with status ${response.status}`);
@@ -109,7 +131,10 @@ async function fetchModelBytes(
 
     const contentLengthHeader = response.headers.get('content-length');
     const totalBytes = contentLengthHeader ? parseInt(contentLengthHeader, 10) : 0;
-    const hasMeasurableTotal = Number.isFinite(totalBytes) && totalBytes > 0;
+    // Hugging Face currently hosts this quantized file at 44,403,226 bytes.
+    // Use that known size when cross-origin responses hide Content-Length.
+    const effectiveTotal = Number.isFinite(totalBytes) && totalBytes > 0 ? totalBytes : 44_403_226;
+    const hasMeasurableTotal = effectiveTotal > 0;
 
     let bytes: ArrayBuffer;
 
@@ -128,11 +153,14 @@ async function fetchModelBytes(
           if (emitProgress && hasMeasurableTotal) {
             const percent = Math.max(
               0,
-              Math.min(100, Math.floor((received / totalBytes) * 100))
+              Math.min(99, Math.floor((received / effectiveTotal) * 100))
             );
             if (percent !== lastReported) {
               lastReported = percent;
-              post({ type: 'progress', runId, percent });
+              latestDownloadProgress = percent;
+              for (const activeRunId of progressRunIds) {
+                post({ type: 'progress', runId: activeRunId, percent });
+              }
             }
           }
         }
@@ -150,6 +178,10 @@ async function fetchModelBytes(
     }
 
     // Write to Cache API in the background so session compilation begins immediately
+    latestDownloadProgress = 100;
+    for (const activeRunId of progressRunIds) {
+      post({ type: 'progress', runId: activeRunId, percent: 100 });
+    }
     persistModelInCacheAsync(bytes);
     return bytes;
   })().finally(() => {
@@ -235,7 +267,18 @@ async function getOrCreateSession(
   onlyIfCached: boolean = false
 ): Promise<ort.InferenceSession | null> {
   if (cachedSession) return cachedSession;
-  if (sessionPromise) return sessionPromise;
+  if (sessionPromise) {
+    // A user may start removal while a silent pre-download is already running.
+    // Attach this run to the existing download so its UI receives status/progress.
+    if (emitStatus) {
+      post({ type: 'status', runId, status: 'loadingModel' });
+      if (runId !== undefined) {
+        progressRunIds.add(runId);
+        post({ type: 'progress', runId, percent: latestDownloadProgress });
+      }
+    }
+    return sessionPromise;
+  }
 
   if (onlyIfCached) {
     const cachedBytes = await readModelFromCache();
@@ -258,6 +301,7 @@ async function getOrCreateSession(
   sessionPromise = (async () => {
     if (emitStatus) {
       post({ type: 'status', runId, status: 'loadingModel' });
+      if (runId !== undefined) progressRunIds.add(runId);
     }
     const modelBytes = await fetchModelBytes(emitStatus, runId);
     const session = await createFastSession(modelBytes);
