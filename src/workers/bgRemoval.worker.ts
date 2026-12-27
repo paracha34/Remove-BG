@@ -108,87 +108,87 @@ async function fetchModelBytes(
   activeFetchPromise = (async () => {
     const controller = new AbortController();
     const downloadTimeout = setTimeout(() => controller.abort(), 180_000);
-    let response: Response;
     try {
-      response = await fetch(MODEL_URL, {
+      const response = await fetch(MODEL_URL, {
         mode: 'cors',
         credentials: 'omit',
         signal: controller.signal,
-        cache: 'no-store',
+        cache: 'force-cache',
       });
-    } catch (error) {
-      if (controller.signal.aborted) {
-        throw new Error('Model download timed out after 180 seconds. Check your internet connection and retry.');
+
+      if (!response.ok) {
+        throw new Error(`Model download failed with status ${response.status}`);
       }
-      throw error;
-    } catch (error) {
-      clearTimeout(downloadTimeout);
-      throw error;
-    }
 
-    if (!response.ok) {
-      clearTimeout(downloadTimeout);
-      throw new Error(`Model download failed with status ${response.status}`);
-    }
+      const contentLengthHeader = response.headers.get('content-length');
+      const totalBytes = contentLengthHeader ? Number.parseInt(contentLengthHeader, 10) : 0;
+      // Cross-origin responses may hide Content-Length; this is the published model size.
+      const effectiveTotal =
+        Number.isFinite(totalBytes) && totalBytes > 0 ? totalBytes : 44_403_226;
 
-    const contentLengthHeader = response.headers.get('content-length');
-    const totalBytes = contentLengthHeader ? parseInt(contentLengthHeader, 10) : 0;
-    // Hugging Face currently hosts this quantized file at 44,403,226 bytes.
-    // Use that known size when cross-origin responses hide Content-Length.
-    const effectiveTotal = Number.isFinite(totalBytes) && totalBytes > 0 ? totalBytes : 44_403_226;
-    const hasMeasurableTotal = effectiveTotal > 0;
-
-    let bytes: ArrayBuffer;
-
-    if (response.body) {
-      const reader = response.body.getReader();
-      const chunks: Uint8Array[] = [];
-      let received = 0;
-      let lastReported = -1;
-
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        if (value) {
-          chunks.push(value);
-          received += value.byteLength;
-          if (emitProgress && hasMeasurableTotal) {
-            const percent = Math.max(
-              0,
-              Math.min(99, Math.floor((received / effectiveTotal) * 100))
-            );
-            if (percent !== lastReported) {
-              lastReported = percent;
-              latestDownloadProgress = percent;
-              for (const activeRunId of progressRunIds) {
-                post({ type: 'progress', runId: activeRunId, percent });
+      let bytes: ArrayBuffer;
+      if (response.body) {
+        const reader = response.body.getReader();
+        const chunks: Uint8Array[] = [];
+        let received = 0;
+        let lastReported = -1;
+        try {
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            if (!value) continue;
+            chunks.push(value);
+            received += value.byteLength;
+            if (emitProgress) {
+              const percent = Math.max(0, Math.min(99, Math.floor((received / effectiveTotal) * 100)));
+              if (percent !== lastReported) {
+                lastReported = percent;
+                latestDownloadProgress = percent;
+                for (const activeRunId of progressRunIds) {
+                  post({ type: 'progress', runId: activeRunId, percent });
+                }
               }
             }
           }
+        } catch (error) {
+          await reader.cancel().catch(() => undefined);
+          throw error;
         }
+
+        const merged = new Uint8Array(received);
+        let offset = 0;
+        for (const chunk of chunks) {
+          merged.set(chunk, offset);
+          offset += chunk.byteLength;
+        }
+        bytes = merged.buffer;
+      } else {
+        bytes = await response.arrayBuffer();
       }
 
-      const merged = new Uint8Array(received);
-      let offset = 0;
-      for (const chunk of chunks) {
-        merged.set(chunk, offset);
-        offset += chunk.byteLength;
+      if (bytes.byteLength < 10_000_000) {
+        throw new Error('The downloaded AI model is incomplete. Please retry.');
       }
-      bytes = merged.buffer;
-    } else {
-      bytes = await response.arrayBuffer();
-    }
 
-    // Write to Cache API in the background so session compilation begins immediately
-    clearTimeout(downloadTimeout);
-    latestDownloadProgress = 100;
-    for (const activeRunId of progressRunIds) {
-      post({ type: 'progress', runId: activeRunId, percent: 100 });
+      latestDownloadProgress = 100;
+      for (const activeRunId of progressRunIds) {
+        post({ type: 'progress', runId: activeRunId, percent: 100 });
+      }
+      // Cache asynchronously; don't delay ONNX session initialization.
+      persistModelInCacheAsync(bytes);
+      return bytes;
+    } catch (error) {
+      if (controller.signal.aborted) {
+        throw new Error('AI model download timed out after 180 seconds. Check your connection and retry.');
+      }
+      throw error;
+    } finally {
+      clearTimeout(downloadTimeout);
     }
-    persistModelInCacheAsync(bytes);
-    return bytes;
   })().finally(() => {
     activeFetchPromise = null;
+    progressRunIds.clear();
+    latestDownloadProgress = 0;
   });
 
   return activeFetchPromise;
