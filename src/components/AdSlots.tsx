@@ -55,6 +55,7 @@ function buildBannerSrcDoc(unit: AdBannerConfig): string {
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
     <meta name="color-scheme" content="light" />
     <style>
       html, body {
@@ -114,7 +115,7 @@ export function AdBanner({ unit }: AdBannerProps) {
           width={unit.width}
           height={unit.height}
           loading="lazy"
-          referrerPolicy="no-referrer-when-downgrade"
+          referrerPolicy="strict-origin-when-cross-origin"
           sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
           className="adsterra-frame block border-0 bg-transparent"
           data-testid={`adsterra-iframe-${unit.zoneId}`}
